@@ -6,6 +6,10 @@ window.SARH_CONFIG = {
   SITE_NAME: 'أكاديمية صرح',
   LOGIN_DOMAIN: 'sarh-login.app',
 
+  // TODO: النطاق الخاص. رابط الموقع الأساسي (مؤقت). عند تغييره حدّث أيضاً:
+  // وسوم og/canonical في index.html، و public/robots.txt، و public/sitemap.xml (انظر PHASE1_NOTES_AR.md).
+  SITE_URL: 'https://sarh-academy.pages.dev',
+
   // لا يظهر عدد المتدربين في الصفحة الرئيسية إلا إذا بلغ هذا الحد؛ وإلا يُعرض عدد الدورات المنشورة.
   MIN_PUBLIC_STUDENTS: 50,
 

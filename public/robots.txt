@@ -1,0 +1,6 @@
+# TODO: النطاق الخاص — استبدل https://sarh-academy.pages.dev بقيمة SITE_URL في config.js
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://sarh-academy.pages.dev/sitemap.xml

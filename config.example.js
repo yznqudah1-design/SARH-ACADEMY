@@ -4,6 +4,14 @@ window.SARH_CONFIG = {
   SUPABASE_ANON_KEY: 'YOUR_PUBLIC_ANON_KEY',
   PRODUCTION_MODE: true,
   SITE_NAME: 'أكاديمية صرح',
-  LOGIN_DOMAIN: 'sarh-login.app'
+  LOGIN_DOMAIN: 'sarh-login.app',
+  SITE_URL: 'https://sarh-academy.pages.dev',
+  MIN_PUBLIC_STUDENTS: 50,
+  FACEBOOK_URL: '',
+  INSTAGRAM_URL: '',
+  WHATSAPP_NUMBER: '',
+  SUPPORT_EMAIL: '',
+  TURNSTILE_SITE_KEY: '',
+  LEGAL_ENTITY_NAME: ''
 };
-// مهم: SUPABASE_SECRET_KEY الذي يبدأ بـ sb_secret_ يوضع في متغيرات Cloudflare السرية فقط.
+// مهم: SUPABASE_SECRET_KEY (sb_secret_...) و TURNSTILE_SECRET_KEY يوضعان في متغيرات Cloudflare السرية فقط.
