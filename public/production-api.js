@@ -97,9 +97,10 @@
       return this.parse(response);
     }
     async listRequests(){
-      const select='id,reference_id,full_name,email,phone,specialty,course_title,status,generated_username,rejection_reason,created_at,reviewed_at';
-      const response=await this.authenticatedFetch(`${this.url}/rest/v1/enrollment_requests?select=${select}&order=created_at.desc`);
-      return this.parse(response);
+      const base='id,reference_id,full_name,email,phone,specialty,course_id,course_title,status,generated_username,rejection_reason,created_at,reviewed_at';
+      const get=select=>this.authenticatedFetch(`${this.url}/rest/v1/enrollment_requests?select=${select}&order=created_at.desc`).then(r=>this.parse(r));
+      // الأعمدة الجديدة تُضاف في phase1.sql؛ نرجع للاستعلام الأساسي إذا لم يُشغَّل الملف بعد
+      try{return await get(base+',applicant_status,university,study_year')}catch(err){if(err.status===400)return get(base);throw err}
     }
     async listStudents(){
       const response=await this.authenticatedFetch(`${this.url}/rest/v1/profiles?role=eq.student&select=id,username,full_name,contact_email,status,created_at`);

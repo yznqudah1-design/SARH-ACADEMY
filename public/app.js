@@ -76,8 +76,9 @@ function courseSymbol(slug='',title=''){
 }
 function syncCourseSelect(){
   const select=$('#joinForm select[name="course"]');if(!select)return;const selected=select.value;
-  select.innerHTML='<option value="">اختر الدورة</option>'+courses.map(c=>`<option>${escapeHTML(c.title)}</option>`).join('');
-  if(courses.some(c=>c.title===selected))select.value=selected;
+  const placeholder=coursesState==='loading'?'جارٍ تحميل الدورات…':coursesState==='error'?'تعذر تحميل الدورات':(courses.length?'اختر الدورة':'لا توجد دورات متاحة حالياً');
+  select.innerHTML=`<option value="">${placeholder}</option>`+courses.filter(c=>c.dbId).map(c=>`<option value="${escapeHTML(c.dbId)}">${escapeHTML(c.title)}</option>`).join('');
+  if(courses.some(c=>c.dbId===selected))select.value=selected;
 }
 async function syncPublishedCourses(){
   if(!productionMode){coursesState='error';renderCourses();syncCourseSelect();return}
@@ -169,15 +170,26 @@ function humanizeAuthError(message=''){
 
 // Request form
 $('#joinForm').addEventListener('submit',async e=>{
-  e.preventDefault();const fd=new FormData(e.target);const form={name:fd.get('name').trim(),phone:fd.get('phone').trim(),email:fd.get('email').trim(),specialty:fd.get('specialty'),course:fd.get('course')};const submit=$('button[type="submit"]',e.target);
+  e.preventDefault();const fd=new FormData(e.target);const applicantStatus=fd.get('applicantStatus');
+  const form={name:fd.get('name').trim(),phone:fd.get('phone').trim(),email:fd.get('email').trim(),specialty:fd.get('specialty'),courseId:fd.get('course'),applicantStatus};
+  if(applicantStatus==='student'){form.university=(fd.get('university')||'').trim();form.studyYear=Number(fd.get('studyYear')||0)}
+  const submit=$('button[type="submit"]',e.target);
   if(!productionMode){showToast(SERVER_ERROR,'error');return}
   form.turnstileToken=turnstileToken();
   if(!form.turnstileToken){showToast(turnstileState==='unavailable'?'التحقق الأمني غير متاح حالياً، حاول لاحقاً أو تواصل معنا عبر واتساب':'يرجى إكمال التحقق الأمني قبل الإرسال','error');return}
   submit.disabled=true;const label=$('span',submit);const original=label.textContent;label.textContent='جارٍ إرسال الطلب...';
-  try{const result=await api.submitApplication(form);e.target.reset();$('#newRequestId').textContent=result.reference_id;openModal('successModal')}
+  try{const result=await api.submitApplication(form);e.target.reset();syncApplicantFields();$('#newRequestId').textContent=result.reference_id;openModal('successModal')}
   catch(err){showToast(/failed to fetch|network/i.test(err.message||'')?SERVER_ERROR:(err.message||'تعذر إرسال الطلب، حاول مجدداً'),'error')}
   finally{submit.disabled=false;label.textContent=original;resetTurnstile()}
 });
+
+// حقلا «الجامعة» و«السنة الدراسية» يظهران فقط للطالب الجامعي
+function syncApplicantFields(){
+  const f=$('#joinForm'),student=f.applicantStatus.value==='student';
+  $('#studentFields').classList.toggle('hidden',!student);f.university.required=student;f.studyYear.required=student;
+  if(!student){f.university.value='';f.studyYear.value=''}
+}
+$('#joinForm select[name="applicantStatus"]').addEventListener('change',syncApplicantFields);
 
 // Cloudflare Turnstile (المفتاح العام فقط — السر في Cloudflare)
 let turnstileWidgetId=null,turnstileState='idle';
@@ -246,7 +258,7 @@ function relativeActivityTime(value){
 async function hydrateAdminData(){
   if(!productionMode)return;
   const [requests,students,audits]=await Promise.all([api.listRequests(),api.listStudents(),api.listAudit()]);
-  data.requests=requests.map(r=>({dbId:r.id,id:r.reference_id,name:r.full_name,email:r.email,phone:r.phone,specialty:r.specialty,course:r.course_title,status:r.status,username:r.generated_username,rejectionReason:r.rejection_reason,date:formatArabicDate(r.created_at)}));
+  data.requests=requests.map(r=>({dbId:r.id,id:r.reference_id,name:r.full_name,email:r.email,phone:r.phone,specialty:r.specialty,course:r.course_title,status:r.status,username:r.generated_username,rejectionReason:r.rejection_reason,date:formatArabicDate(r.created_at),applicantStatus:r.applicant_status||'',university:r.university||'',studyYear:r.study_year||''}));
   data.users=students.map(s=>({id:s.id,name:s.full_name,email:s.contact_email,username:s.username,status:s.status}));
   const actionNames={approve_enrollment_request:'تم اعتماد حساب متدرب جديد',reject_enrollment_request:'تم رفض طلب انضمام'};
   data.activities=audits.map(a=>({icon:a.action.startsWith('approve')?'✓':'×',text:actionNames[a.action]||a.action,time:relativeActivityTime(a.created_at)}));
@@ -264,7 +276,8 @@ function renderAdmin(){
 function requestRow(r){
   const names={pending:'بانتظار المراجعة',approved:'تم القبول',rejected:'مرفوض'};const initial=r.name.trim().charAt(0);
   let actions=r.status==='pending'?`<button class="approve-btn" data-approve="${r.id}">قبول وإنشاء حساب</button><button class="reject-btn" data-reject="${r.id}">رفض</button>`:r.status==='approved'?`<button class="credentials-btn" data-creds="${r.id}">بيانات الدخول</button>`:'<span style="color:#9aa5ac">—</span>';
-  return `<tr><td>${r.id}</td><td><div class="applicant"><span class="applicant-avatar">${initial}</span><div><strong>${escapeHTML(r.name)}</strong><small>${escapeHTML(r.email)}</small></div></div></td><td>${escapeHTML(r.specialty)}</td><td>${escapeHTML(r.course)}</td><td>${r.date}</td><td><span class="status ${r.status}">${names[r.status]}</span></td><td><div class="action-buttons">${actions}</div></td></tr>`;
+  const profile=[APPLICANT_LABELS[r.applicantStatus]||'—',r.university,r.studyYear?studyYearLabel(r.studyYear):''].filter(Boolean).join(' · ');
+  return `<tr><td>${escapeHTML(r.id)}</td><td><div class="applicant"><span class="applicant-avatar">${escapeHTML(initial)}</span><div><strong>${escapeHTML(r.name)}</strong><small>${escapeHTML(r.email)}</small></div></div></td><td>${escapeHTML(r.specialty)}</td><td>${escapeHTML(profile)}</td><td>${escapeHTML(r.course)}</td><td>${r.date}</td><td><span class="status ${r.status}">${names[r.status]}</span></td><td><div class="action-buttons">${actions}</div></td></tr>`;
 }
 function bindRequestActions(){
   $$('[data-approve]').forEach(b=>b.onclick=()=>openApproval(b.dataset.approve));
@@ -310,8 +323,10 @@ $('#requestSearch').addEventListener('input',e=>{requestSearch=e.target.value.tr
 $('[data-scroll-requests]').addEventListener('click',()=>$('.requests-section').scrollIntoView({behavior:'smooth'}));
 function requestsCsvRows(list){
   const names={pending:'بانتظار المراجعة',approved:'تم القبول',rejected:'مرفوض'};
-  return [['رقم الطلب','الاسم','البريد','الهاتف','التخصص','الدورة','تاريخ الطلب','الحالة','اسم المستخدم'],...list.map(r=>[r.id,r.name,r.email,r.phone,r.specialty,r.course,r.date,names[r.status]||r.status,r.username||''])];
+  return [['رقم الطلب','الاسم','البريد','الهاتف','التخصص','الصفة','الجامعة','السنة الدراسية','الدورة','تاريخ الطلب','الحالة','اسم المستخدم'],...list.map(r=>[r.id,r.name,r.email,r.phone,r.specialty,APPLICANT_LABELS[r.applicantStatus]||'',r.university,r.studyYear?studyYearLabel(r.studyYear):'',r.course,r.date,names[r.status]||r.status,r.username||''])];
 }
+const APPLICANT_LABELS={student:'طالب جامعي',graduate:'خريج',engineer:'مهندس'};
+function studyYearLabel(y){return ['','السنة الأولى','السنة الثانية','السنة الثالثة','السنة الرابعة','السنة الخامسة','السنة السادسة','سنة الامتياز / أخرى'][Number(y)]||''}
 $('#exportRequests').addEventListener('click',()=>{
   const list=data.requests.filter(r=>requestFilter==='all'||r.status===requestFilter);
   if(!list.length){showToast('لا توجد طلبات للتصدير','error');return}
