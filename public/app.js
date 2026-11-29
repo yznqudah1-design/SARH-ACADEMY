@@ -8,7 +8,6 @@ let loginRole = 'student';
 let requestFilter = 'all';
 let requestSearch = '';
 let currentUser = null;
-let videoTimer = null;
 const sarhConfig = window.SARH_CONFIG || {};
 const api = window.SarhAPI ? new window.SarhAPI(sarhConfig) : null;
 const productionMode = Boolean(api && api.enabled);
@@ -26,6 +25,33 @@ function openModal(id){
 }
 function closeModals(){
   $$('.modal').forEach(m=>{m.classList.remove('open');m.setAttribute('aria-hidden','true')});document.body.classList.remove('modal-open');stopVideo();
+}
+// تحويل رابط الفيديو إلى مصدر تضمين آمن (YouTube / Vimeo / Google Drive / ملف مباشر)
+function videoEmbedSource(url=''){
+  let u;try{u=new URL(String(url).trim())}catch{return null}
+  if(u.protocol!=='https:')return null;const host=u.hostname.replace(/^www\.|^m\./,'');
+  if(host==='youtu.be'||host.endsWith('youtube.com')||host==='youtube-nocookie.com'){
+    const m=u.href.match(/(?:youtu\.be\/|\/embed\/|\/shorts\/|\/live\/|\/v\/)([A-Za-z0-9_-]{6,})/);const id=m?.[1]||u.searchParams.get('v');
+    return id&&/^[A-Za-z0-9_-]+$/.test(id)?{type:'iframe',src:`https://www.youtube-nocookie.com/embed/${id}?rel=0&autoplay=1`}:null;
+  }
+  if(host.endsWith('vimeo.com')){
+    const m=u.pathname.match(/(?:\/video)?\/(\d+)(?:\/([A-Za-z0-9]+))?/);if(!m)return null;const h=m[2]||u.searchParams.get('h');
+    return{type:'iframe',src:`https://player.vimeo.com/video/${m[1]}?autoplay=1${h?`&h=${encodeURIComponent(h)}`:''}`};
+  }
+  if(host==='drive.google.com'||host==='docs.google.com'){
+    const m=u.pathname.match(/\/(?:file\/)?d\/([A-Za-z0-9_-]+)/);const id=m?.[1]||u.searchParams.get('id');
+    return id&&/^[A-Za-z0-9_-]+$/.test(id)?{type:'iframe',src:`https://drive.google.com/file/d/${id}/preview`}:null;
+  }
+  if(/\.(mp4|webm|ogg)$/i.test(u.pathname))return{type:'video',src:u.href};
+  return null;
+}
+function mountVideo(container,url){
+  container.replaceChildren();const source=videoEmbedSource(url);
+  if(!source){container.innerHTML='<div class="video-unavailable"><span>▷</span><p>تعذر تشغيل هذا الفيديو حالياً.</p></div>';return false}
+  const el=document.createElement(source.type==='iframe'?'iframe':'video');el.src=source.src;
+  if(source.type==='iframe'){el.allow='autoplay; fullscreen; picture-in-picture; encrypted-media';el.allowFullscreen=true;el.referrerPolicy='strict-origin-when-cross-origin';el.title='مشغل الفيديو'}
+  else{el.controls=true;el.autoplay=true;el.preload='metadata'}
+  container.appendChild(el);return true;
 }
 
 // Course cards
@@ -55,9 +81,18 @@ function syncCourseSelect(){
 }
 async function syncPublishedCourses(){
   if(!productionMode){coursesState='error';renderCourses();syncCourseSelect();return}
-  try{const rows=await api.listPublicCourses();courses.splice(0,courses.length,...(rows||[]).map(c=>({id:c.slug,dbId:c.id,title:c.title,category:c.category||'دورة هندسية',type:courseType(c.category),level:c.level||'جميع المستويات',symbol:courseSymbol(c.slug,c.title),desc:c.description||'دورة هندسية تطبيقية من أكاديمية صرح.',lessons:Number(c.lessons_count||0),hours:Number(c.duration_hours||0)})));coursesState='ready'}
+  try{const rows=await api.listPublicCourses();courses.splice(0,courses.length,...(rows||[]).map(c=>({id:c.slug,dbId:c.id,title:c.title,category:c.category||'دورة هندسية',type:courseType(c.category),level:c.level||'جميع المستويات',symbol:courseSymbol(c.slug,c.title),desc:c.description||'دورة هندسية تطبيقية من أكاديمية صرح.',lessons:Number(c.lessons_count||0),hours:Number(c.duration_hours||0),introVideo:c.intro_video_url||'',introDuration:c.intro_video_duration||''})));coursesState='ready'}
   catch(err){console.warn('Could not load production courses',err);coursesState='error'}
-  renderCourses();syncCourseSelect();
+  renderCourses();syncCourseSelect();renderIntroVideos();
+}
+// قسم «تعرّف على دوراتنا»: من الدورات المنشورة التي لديها فيديو تعريفي فقط
+function renderIntroVideos(){
+  const list=courses.filter(c=>c.introVideo&&videoEmbedSource(c.introVideo)).slice(0,3);const has=list.length>0;
+  $('#intro-videos').classList.toggle('hidden',!has);$$('[data-intro-link]').forEach(a=>a.classList.toggle('hidden',!has));
+  const art={design:['thumb-autocad','<div class="screen-art cad-screen"><span class="toolbar"></span><svg viewBox="0 0 300 160"><path d="M35 130L80 45l53 29 50-35 78 48-40 43zM80 45v85m53-56v56m50-91v91M35 130h226"/></svg></div>'],management:['thumb-primavera','<div class="screen-art primavera-screen"><span class="sidebars"></span><div class="gantt"><i></i><i></i><i></i><i></i><i></i></div></div>'],technical:['thumb-quantity','<div class="screen-art quantity-screen"><div class="plan-lines"></div><div class="calc"><b>128.50</b><span>× 24.00</span><em>3,084</em></div></div>']};
+  $('#introVideoGrid').innerHTML=list.map((c,i)=>{const [cls,svg]=art[c.type]||art.design;return`<article class="video-card reveal${i?` delay-${i}`:''}" data-video="${escapeHTML(c.id)}" tabindex="0" role="button" aria-label="تشغيل الفيديو التعريفي لدورة ${escapeHTML(c.title)}">
+    <div class="video-thumb ${cls}">${svg}${c.introDuration?`<span class="duration">${escapeHTML(c.introDuration)}</span>`:''}<span class="play-button" aria-hidden="true">▶</span></div>
+    <div class="video-info"><div><small>${escapeHTML(c.category)}</small><h3>${escapeHTML(c.title)}</h3></div><span class="circle-arrow">↗</span></div></article>`}).join('');
 }
 syncCourseSelect();syncPublishedCourses();
 // أرقام الثقة: تُعرض فقط من قاعدة البيانات، ولا يظهر عدد المتدربين إلا إذا تجاوز الحد الأدنى
@@ -80,7 +115,7 @@ $('#menuToggle').addEventListener('click',()=>$('#mainNav').classList.toggle('op
 $$('#mainNav a').forEach(a=>a.addEventListener('click',()=>$('#mainNav').classList.remove('open')));
 window.addEventListener('scroll',()=>{
   const ids=['home','intro-videos','courses','how-it-works','faq'];let current='home';
-  ids.forEach(id=>{const s=$('#'+id);if(s&&scrollY>=s.offsetTop-150)current=id});
+  ids.forEach(id=>{const s=$('#'+id);if(s&&!s.classList.contains('hidden')&&scrollY>=s.offsetTop-150)current=id});
   $$('#mainNav a').forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+current));
 });
 
@@ -142,12 +177,25 @@ $('#joinForm').addEventListener('submit',async e=>{
   finally{submit.disabled=false;label.textContent=original}
 });
 
-// Video prototype
-$$('[data-video]').forEach(el=>el.addEventListener('click',e=>{e.preventDefault();openVideo(el.dataset.video)}));
-function openVideo(key){const c=courses.find(x=>x.id===key);const v={title:c?.title||'أكاديمية صرح',category:c?.category||'جولة داخل المنصة'};$('#videoTitle').textContent=v.title;$('#videoCategory').textContent=v.category;$('#captionTitle').textContent=v.title;$('#fakeTime').textContent='00:00';$('#prototypeVideo').classList.remove('playing');$('#fakeProgress').style.width='0';$('#videoPlayToggle').textContent='▶';openModal('videoModal')}
-function toggleVideo(){const player=$('#prototypeVideo');const playing=player.classList.toggle('playing');$('#videoPlayToggle').textContent=playing?'Ⅱ':'▶';$('#controlPlay').textContent=playing?'Ⅱ':'▶';if(playing){let sec=0;clearInterval(videoTimer);videoTimer=setInterval(()=>{sec++;const m=String(Math.floor(sec/60)).padStart(2,'0'),s=String(sec%60).padStart(2,'0');const total=$('#fakeTime').textContent.split('/')[1];$('#fakeTime').textContent=`${m}:${s} /${total}`;if(sec>=12)stopVideo()},1000)}else clearInterval(videoTimer)}
-function stopVideo(){clearInterval(videoTimer);const p=$('#prototypeVideo');if(p)p.classList.remove('playing')}
-$('#videoPlayToggle').addEventListener('click',toggleVideo);$('#controlPlay').addEventListener('click',toggleVideo);
+// Intro videos (real embeds)
+let platformIntroUrl='';let previewLesson=null;
+document.addEventListener('click',e=>{const el=e.target.closest('[data-video]');if(!el)return;e.preventDefault();openVideo(el.dataset.video)});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('.video-card[data-video]')){e.preventDefault();openVideo(e.target.dataset.video)}});
+async function openVideo(key){
+  const c=key==='academy'?null:courses.find(x=>x.id===key);const url=c?c.introVideo:platformIntroUrl;if(!url)return;
+  $('#videoKicker').textContent='فيديو تعريفي';$('#captionTitle').textContent=c?c.title:'كيف تعمل أكاديمية صرح؟';$('#videoCategory').textContent=c?c.category:'جولة داخل المنصة';
+  $('#videoPreview').classList.add('hidden');previewLesson=null;
+  openModal('videoModal');mountVideo($('#videoFrame'),url);
+  if(c?.dbId&&productionMode){try{const lesson=await api.getPreviewLesson(c.dbId);if(lesson?.video_url&&videoEmbedSource(lesson.video_url)&&$('#videoModal').classList.contains('open')){previewLesson=lesson;$('#previewTitle').textContent=lesson.title;$('#videoPreview').classList.remove('hidden')}}catch(err){console.warn('Could not load preview lesson',err)}}
+}
+$('#playPreview').addEventListener('click',()=>{if(!previewLesson)return;$('#videoKicker').textContent='درس مجاني';$('#captionTitle').textContent=previewLesson.title;mountVideo($('#videoFrame'),previewLesson.video_url);$('#videoPreview').classList.add('hidden')});
+function stopVideo(){const f=$('#videoFrame');if(f)f.replaceChildren()}
+async function loadPlatformIntro(){
+  if(!productionMode)return;
+  try{const s=await api.getPublicSiteSettings();platformIntroUrl=s?.intro_video_url&&videoEmbedSource(s.intro_video_url)?s.intro_video_url:'';}catch(err){console.warn('Could not load site settings',err);platformIntroUrl=''}
+  $('#platformVideoBtn').classList.toggle('hidden',!platformIntroUrl);
+}
+loadPlatformIntro();
 
 // Views
 function showDashboard(type){
@@ -267,6 +315,8 @@ $('#courseForm').addEventListener('submit',async e=>{
   e.preventDefault();const form=e.target,fd=new FormData(form),submit=$('button[type="submit"]',form),error=$('#courseFormError');error.textContent='';
   const title=fd.get('title').trim();const slug=normalizeSlug(fd.get('slug'))||`sarh-course-${Date.now().toString().slice(-7)}`;
   const payload={title,slug,category:fd.get('category').trim(),level:fd.get('level'),duration_hours:Number(fd.get('duration')||0),lessons_count:Number(fd.get('lessons')||0),description:fd.get('description').trim(),intro_video_url:fd.get('introVideo').trim()||null,published:fd.get('published')==='on'};
+  const introDuration=(fd.get('introDuration')||'').trim();if(introDuration)payload.intro_video_duration=introDuration;
+  if(payload.intro_video_url&&!videoEmbedSource(payload.intro_video_url)){error.textContent='رابط الفيديو التعريفي غير مدعوم. استخدم رابط YouTube أو Vimeo أو ملف Google Drive.';return}
   submit.disabled=true;const original=submit.textContent;submit.textContent='جارٍ حفظ الدورة...';
   try{
     if(!productionMode)throw new Error(SERVER_ERROR);

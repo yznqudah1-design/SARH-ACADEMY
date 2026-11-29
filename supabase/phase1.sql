@@ -26,3 +26,27 @@ language sql stable security definer set search_path=public as $$
 $$;
 revoke all on function public.public_stats() from public;
 grant execute on function public.public_stats() to anon, authenticated;
+
+-- ── المهمة 4: فيديوهات تعريفية حقيقية ───────────────────────────────────
+-- مدة اختيارية للفيديو التعريفي تظهر على البطاقة (مثل 02:30)
+alter table public.courses add column if not exists intro_video_duration text;
+
+-- إعدادات عامة آمنة للزوار: تعيد رابط فيديو «كيف تعمل المنصة» فقط،
+-- بدلاً من فتح جدول platform_settings كاملاً للقراءة العامة.
+create or replace function public.public_site_settings()
+returns jsonb
+language sql stable security definer set search_path=public as $$
+  select coalesce(
+    (select jsonb_build_object('intro_video_url', nullif(value->>'intro_video_url',''))
+       from public.platform_settings where key='general'),
+    jsonb_build_object('intro_video_url', null)
+  );
+$$;
+revoke all on function public.public_site_settings() from public;
+grant execute on function public.public_site_settings() to anon, authenticated;
+
+-- «درس مجاني»: الزائر غير المسجل يقرأ دروس المعاينة المنشورة في الدورات المنشورة فقط
+grant select on public.lessons to anon;
+drop policy if exists "lessons_public_preview" on public.lessons;
+create policy "lessons_public_preview" on public.lessons for select to anon
+  using (published and is_preview and exists(select 1 from public.courses c where c.id=lessons.course_id and c.published));

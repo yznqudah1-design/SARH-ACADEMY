@@ -70,8 +70,17 @@
       return fetch(url,{...options,headers});
     }
     async listPublicCourses(){
-      const select='id,slug,title,description,category,level,duration_hours,lessons_count,cover_url,intro_video_url,published';
-      const response=await fetch(`${this.url}/rest/v1/courses?published=eq.true&select=${select}&order=created_at.asc`,{headers:this.publicHeaders()});
+      const base='id,slug,title,description,category,level,duration_hours,lessons_count,cover_url,intro_video_url,published';
+      const get=select=>fetch(`${this.url}/rest/v1/courses?published=eq.true&select=${select}&order=created_at.asc`,{headers:this.publicHeaders()}).then(r=>this.parse(r));
+      // intro_video_duration يُضاف في phase1.sql؛ نرجع للاستعلام الأساسي إذا لم يُشغَّل الملف بعد
+      try{return await get(base+',intro_video_duration')}catch(err){if(err.status===400)return get(base);throw err}
+    }
+    async getPreviewLesson(courseId){
+      const response=await fetch(`${this.url}/rest/v1/lessons?course_id=eq.${encodeURIComponent(courseId)}&is_preview=eq.true&published=eq.true&select=id,title,video_url,position,duration_minutes&order=position&limit=1`,{headers:this.publicHeaders()});
+      const rows=await this.parse(response);return rows?.[0]||null;
+    }
+    async getPublicSiteSettings(){
+      const response=await fetch(`${this.url}/rest/v1/rpc/public_site_settings`,{method:'POST',headers:this.publicHeaders(),body:'{}'});
       return this.parse(response);
     }
     async getPublicStats(){

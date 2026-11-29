@@ -19,7 +19,7 @@
         </a>
         <nav class="main-nav" id="mainNav" aria-label="القائمة الرئيسية">
           <a href="#home" class="active">الرئيسية</a>
-          <a href="#intro-videos">تعرف على الدورات</a>
+          <a href="#intro-videos" class="hidden" data-intro-link>تعرف على الدورات</a>
           <a href="#courses">الدورات</a>
           <a href="#how-it-works">آلية الانضمام</a>
           <a href="#faq">الأسئلة الشائعة</a>
@@ -46,7 +46,7 @@
             <p>دورات هندسية تطبيقية في الأوتوكاد، بريمافيرا، حساب الكميات والمزيد — صُممت لتأخذك من المعرفة إلى الاحتراف بثقة.</p>
             <div class="hero-actions">
               <a href="#join" class="btn btn-primary btn-large">ابدأ رحلتك الآن <span>←</span></a>
-              <button class="watch-link" data-video="academy"><span class="play-mini">▶</span> شاهد كيف تعمل المنصة</button>
+              <button class="watch-link hidden" id="platformVideoBtn" data-video="academy"><span class="play-mini">▶</span> شاهد كيف تعمل المنصة</button>
             </div>
             <div class="trust-row hidden" id="trustRow">
               <div><strong id="trustValue"></strong><small id="trustLabel"></small></div>
@@ -72,36 +72,14 @@
         </div>
       </section>
 
-      <section class="section intro-section" id="intro-videos">
+      <section class="section intro-section hidden" id="intro-videos">
         <div class="container">
           <div class="section-head split-head reveal">
             <div><span class="section-kicker">شاهد قبل أن تبدأ</span><h2>تعرّف على دوراتنا<br><em>في دقائق</em></h2></div>
             <p>جولة سريعة داخل كل دورة لتتعرف على المحتوى، أسلوب الشرح، والمهارات التي ستكتسبها قبل طلب الانضمام.</p>
           </div>
-          <div class="video-grid">
-            <article class="video-card reveal" data-video="autocad">
-              <div class="video-thumb thumb-autocad">
-                <div class="screen-art cad-screen"><span class="toolbar"></span><svg viewBox="0 0 300 160"><path d="M35 130L80 45l53 29 50-35 78 48-40 43zM80 45v85m53-56v56m50-91v91M35 130h226"/></svg></div>
-                <span class="duration">02:18</span><button class="play-button" aria-label="تشغيل فيديو الأوتوكاد">▶</button>
-                <span class="video-tag">الأكثر طلباً</span>
-              </div>
-              <div class="video-info"><div><small>التصميم والرسم الهندسي</small><h3>AutoCAD من الصفر إلى الاحتراف</h3></div><span class="circle-arrow">↗</span></div>
-            </article>
-            <article class="video-card reveal delay-1" data-video="primavera">
-              <div class="video-thumb thumb-primavera">
-                <div class="screen-art primavera-screen"><span class="sidebars"></span><div class="gantt"><i></i><i></i><i></i><i></i><i></i></div></div>
-                <span class="duration">03:05</span><button class="play-button" aria-label="تشغيل فيديو بريمافيرا">▶</button>
-              </div>
-              <div class="video-info"><div><small>إدارة المشاريع</small><h3>Primavera P6 لإدارة المشاريع</h3></div><span class="circle-arrow">↗</span></div>
-            </article>
-            <article class="video-card reveal delay-2" data-video="quantity">
-              <div class="video-thumb thumb-quantity">
-                <div class="screen-art quantity-screen"><div class="plan-lines"></div><div class="calc"><b>128.50</b><span>× 24.00</span><em>3,084</em></div></div>
-                <span class="duration">02:42</span><button class="play-button" aria-label="تشغيل فيديو حساب الكميات">▶</button>
-              </div>
-              <div class="video-info"><div><small>المكتب الفني</small><h3>حساب الكميات وحصر الأعمال</h3></div><span class="circle-arrow">↗</span></div>
-            </article>
-          </div>
+          <!-- تُبنى البطاقات من الدورات المنشورة التي لديها intro_video_url (3 بطاقات كحد أقصى) -->
+          <div class="video-grid" id="introVideoGrid"></div>
         </div>
       </section>
 
@@ -179,7 +157,7 @@
     <footer>
       <div class="container footer-main">
         <div class="footer-brand"><a class="brand light-brand" href="#home"><span class="brand-logo-wrap"><img src="assets/sarh-logo.png" alt="شعار صرح" /></span><span><strong>أكاديمية صرح</strong><small>للتدريب الهندسي</small></span></a><p>نمنح المهندسين المعرفة والأدوات التي يحتاجونها لبناء مستقبل مهني أقوى.</p></div>
-        <div class="footer-links"><div><h4>المنصة</h4><a href="#courses">الدورات</a><a href="#intro-videos">فيديوهات تعريفية</a><a href="#how-it-works">آلية الانضمام</a><a href="#faq">الأسئلة الشائعة</a></div><div class="footer-contact"><h4>تواصل معنا</h4><a href="https://www.facebook.com/search/pages?q=%D9%85%D9%86%D8%B5%D8%A9%20%D8%B5%D8%B1%D8%AD%20%D8%A7%D9%84%D8%AA%D8%B9%D9%84%D9%8A%D9%85%D9%8A%D8%A9%20%D8%AF%D9%88%D8%B1%D8%A7%D8%AA%20%D8%AA%D8%AF%D8%B1%D9%8A%D8%A8%D9%8A%D8%A9" target="_blank" rel="noopener"><span class="social-icon fb">f</span><span>منصة صرح التعليمية - دورات تدريبية</span></a><a href="https://www.instagram.com/sarh_courses/" target="_blank" rel="noopener"><span class="social-icon ig">◎</span><span>sarh courses</span></a><a href="tel:+962777826949" dir="ltr"><span class="social-icon phone">☎</span><span>0777826949</span></a><a href="https://wa.me/962777826949" target="_blank" rel="noopener" dir="ltr"><span class="social-icon wa">◉</span><span>WhatsApp 0777826949</span></a></div><div><h4>الدخول</h4><button data-open-login>دخول المتدربين</button><a href="#join">طلب انضمام</a><button data-admin-login>لوحة الإدارة</button><a href="#">سياسة الخصوصية</a></div></div>
+        <div class="footer-links"><div><h4>المنصة</h4><a href="#courses">الدورات</a><a href="#intro-videos" class="hidden" data-intro-link>فيديوهات تعريفية</a><a href="#how-it-works">آلية الانضمام</a><a href="#faq">الأسئلة الشائعة</a></div><div class="footer-contact"><h4>تواصل معنا</h4><a href="https://www.facebook.com/search/pages?q=%D9%85%D9%86%D8%B5%D8%A9%20%D8%B5%D8%B1%D8%AD%20%D8%A7%D9%84%D8%AA%D8%B9%D9%84%D9%8A%D9%85%D9%8A%D8%A9%20%D8%AF%D9%88%D8%B1%D8%A7%D8%AA%20%D8%AA%D8%AF%D8%B1%D9%8A%D8%A8%D9%8A%D8%A9" target="_blank" rel="noopener"><span class="social-icon fb">f</span><span>منصة صرح التعليمية - دورات تدريبية</span></a><a href="https://www.instagram.com/sarh_courses/" target="_blank" rel="noopener"><span class="social-icon ig">◎</span><span>sarh courses</span></a><a href="tel:+962777826949" dir="ltr"><span class="social-icon phone">☎</span><span>0777826949</span></a><a href="https://wa.me/962777826949" target="_blank" rel="noopener" dir="ltr"><span class="social-icon wa">◉</span><span>WhatsApp 0777826949</span></a></div><div><h4>الدخول</h4><button data-open-login>دخول المتدربين</button><a href="#join">طلب انضمام</a><button data-admin-login>لوحة الإدارة</button><a href="#">سياسة الخصوصية</a></div></div>
       </div>
       <div class="container footer-bottom"><span>© 2026 أكاديمية صرح. جميع الحقوق محفوظة.</span><span>صُممت لبناء عقول هندسية واعدة <b>◆</b></span></div>
     </footer>
@@ -209,11 +187,9 @@
     <div class="modal-backdrop" data-close-modal></div>
     <div class="modal-panel video-modal-panel">
       <button class="modal-close light-close" data-close-modal aria-label="إغلاق">×</button>
-      <div class="prototype-video" id="prototypeVideo">
-        <img src="assets/engineering-hero.jpg" alt="" />
-        <div class="video-overlay"><span class="video-logo">صـرح</span><div class="video-center"><small id="videoCategory">جولة تعريفية</small><h3 id="videoTitle">أكاديمية صرح</h3><button id="videoPlayToggle">▶</button><p>اضغط لعرض نموذج تشغيل الفيديو</p></div><div class="fake-controls"><button id="controlPlay">▶</button><div class="fake-track"><i id="fakeProgress"></i></div><span id="fakeTime">00:00 / 02:18</span><button>⛶</button></div></div>
-      </div>
-      <div class="video-caption"><div><span>فيديو تعريفي</span><h4 id="captionTitle">عن أكاديمية صرح</h4></div><a href="#join" data-close-modal>اطلب الانضمام <b>←</b></a></div>
+      <div class="video-frame" id="videoFrame"></div>
+      <div class="video-caption"><div><span id="videoKicker">فيديو تعريفي</span><h4 id="captionTitle">عن أكاديمية صرح</h4><small id="videoCategory"></small></div><a href="#join" data-close-modal>اطلب الانضمام <b>←</b></a></div>
+      <div class="video-preview hidden" id="videoPreview"><span>درس مجاني</span><strong id="previewTitle"></strong><button type="button" id="playPreview">▶ شاهد الدرس</button></div>
     </div>
   </div>
 
@@ -246,7 +222,8 @@
           <label>المستوى<select name="level" required><option>مبتدئ</option><option>متوسط</option><option>متقدم</option><option>مبتدئ إلى متقدم</option><option>جميع المستويات</option></select></label>
           <label>عدد الساعات<input name="duration" type="number" min="0" max="1000" value="10" required /></label>
           <label>عدد الدروس<input name="lessons" type="number" min="0" max="1000" value="10" required /></label>
-          <label class="full-field">رابط الفيديو التعريفي<input name="introVideo" type="url" dir="ltr" placeholder="https://..." /></label>
+          <label>رابط الفيديو التعريفي<input name="introVideo" type="url" dir="ltr" placeholder="YouTube / Vimeo / Google Drive" /></label>
+          <label>مدة الفيديو التعريفي (اختياري)<input name="introDuration" dir="ltr" placeholder="02:30" maxlength="8" pattern="[0-9]{1,2}:[0-9]{2}(:[0-9]{2})?" title="بصيغة 02:30" /></label>
           <label class="full-field">وصف الدورة<textarea name="description" rows="4" placeholder="اكتب وصفاً مختصراً يوضح أهداف الدورة ومحتواها" required maxlength="600"></textarea></label>
         </div>
         <label class="course-publish"><input name="published" type="checkbox" checked /><span><strong>نشر الدورة مباشرة</strong><small>ستظهر في الصفحة الرئيسية وتصبح متاحة لطلبات الانضمام.</small></span></label>
