@@ -121,3 +121,4 @@ html[data-theme="dark"] ::selection{background:var(--orange);color:#102d43}
 
 /* Phase 1 — trust */
 .courses-status{grid-column:1/-1;text-align:center;color:var(--muted);font-size:13px;padding:30px 0}
+.continue-empty .continue-body p{max-width:520px}.continue-empty .continue-body .btn{margin-top:14px;height:38px;font-size:10px}.continue-body .btn:disabled{opacity:.55;cursor:not-allowed}

@@ -164,11 +164,16 @@ $$('.dash-menu').forEach(b=>b.addEventListener('click',()=>$('.dash-sidebar',b.c
 function renderStudent(){
   const user=currentUser;if(!user)return; const first=(user.name||'').split(' ')[0]||'متدرب';
   $('#studentNameTop').textContent=user.name;$('#studentFirstName').textContent=first;$('#studentInitial').textContent=first[0];
-  const enrolled=productionMode&&user.enrollments?.length?user.enrollments.map(e=>{const c=e.courses||{};const progress=Math.round(Number(e.progress||0));return{title:c.title||'دورة صرح',symbol:c.slug?.includes('primavera')?'P6':c.slug?.includes('revit')?'R':c.slug?.includes('quantity')?'QS':'A',progress,lessons:`${c.lessons_count||0} درساً`,category:c.category||'مسار هندسي'}}):null;
-  const my=enrolled||[{title:user.course||courses[0].title,symbol:(user.course||'A').includes('Primavera')?'P6':'A',progress:72,lessons:'18/25 درساً',category:'التصميم الهندسي'}, {title:'Primavera P6 لإدارة المشاريع',symbol:'P6',progress:34,lessons:'7/21 درساً',category:'إدارة المشاريع'}];
-  $('#myCourses').innerHTML=my.map((c,i)=>`<article class="my-course"><div class="my-course-art ${c.symbol==='P6'?'p6':''}">${c.symbol}</div><div class="my-course-body"><small>${escapeHTML(c.category)}</small><h3>${escapeHTML(c.title)}</h3><div class="tiny-progress"><i style="width:${c.progress}%"></i></div><div class="my-course-meta"><span>${c.lessons}</span><b>${c.progress}%</b></div></div></article>`).join('');
+  $('#studentGreeting').textContent=`${timeGreeting()} 👋`;
+  const my=(user.enrollments||[]).map(e=>{const c=e.courses||{};const progress=Math.round(Number(e.progress||0));return{title:c.title||'دورة صرح',symbol:courseSymbol(c.slug||'',c.title||''),progress,lessons:`${c.lessons_count||0} درساً`,category:c.category||'مسار هندسي'}});
+  $('#myCourses').innerHTML=my.map(c=>`<article class="my-course"><div class="my-course-art ${c.symbol==='P6'?'p6':''}">${escapeHTML(c.symbol)}</div><div class="my-course-body"><small>${escapeHTML(c.category)}</small><h3>${escapeHTML(c.title)}</h3><div class="tiny-progress"><i style="width:${c.progress}%"></i></div><div class="my-course-meta"><span>${c.lessons}</span><b>${c.progress}%</b></div></div></article>`).join('')||'<p class="courses-status">لا توجد دورات مسجلة في حسابك بعد.</p>';
 }
-$('#continueLearning').addEventListener('click',()=>showToast('تم فتح الدرس 18 — نموذج أولي لواجهة تشغيل المحتوى'));
+function timeGreeting(){return new Date().getHours()<12?'صباح الخير':'مساء الخير'}
+function whatsappUrl(text=''){const n=String(sarhConfig.WHATSAPP_NUMBER||'').replace(/\D/g,'');return n?`https://wa.me/${n}${text?`?text=${encodeURIComponent(text)}`:''}`:''}
+function downloadCsv(rows,filename){
+  const csv='﻿'+rows.map(r=>r.map(v=>`"${String(v??'').replaceAll('"','""')}"`).join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
 
 // Admin
 function formatArabicDate(value){try{return new Intl.DateTimeFormat('ar-JO',{day:'numeric',month:'long',year:'numeric'}).format(new Date(value))}catch{return value||'—'}}
@@ -186,6 +191,7 @@ async function hydrateAdminData(){
 }
 function renderAdmin(){
   const counts={pending:data.requests.filter(r=>r.status==='pending').length,approved:data.requests.filter(r=>r.status==='approved').length,rejected:data.requests.filter(r=>r.status==='rejected').length};
+  if(currentUser){const name=currentUser.name||'مدير المنصة',initial=name.trim().charAt(0)||'أ';$('#adminProfileName').textContent=name;$('#adminProfileEmail').textContent=currentUser.email||currentUser.username||'';$('#adminProfileInitial').textContent=initial;$('#adminChipName').textContent=name;$('#adminChipInitial').textContent=initial;$('#adminGreeting').textContent=`${timeGreeting()}، ${name.split(' ')[0]} 👋`}
   $('#pendingBadge').textContent=counts.pending;$('#pendingCount').textContent=counts.pending;$('#totalUsers').textContent=data.users.length;
   $('#allTabCount').textContent=data.requests.length;$('#pendingTabCount').textContent=counts.pending;$('#approvedTabCount').textContent=counts.approved;$('#rejectedTabCount').textContent=counts.rejected;
   let list=data.requests.filter(r=>(requestFilter==='all'||r.status===requestFilter)&&(r.name.includes(requestSearch)||r.id.toLowerCase().includes(requestSearch.toLowerCase())||r.course.includes(requestSearch)));
@@ -240,6 +246,15 @@ function showCredentials(id){
 $('#requestTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;requestFilter=b.dataset.status;$$('#requestTabs button').forEach(x=>x.classList.toggle('active',x===b));renderAdmin()});
 $('#requestSearch').addEventListener('input',e=>{requestSearch=e.target.value.trim();renderAdmin();e.target.focus()});
 $('[data-scroll-requests]').addEventListener('click',()=>$('.requests-section').scrollIntoView({behavior:'smooth'}));
+function requestsCsvRows(list){
+  const names={pending:'بانتظار المراجعة',approved:'تم القبول',rejected:'مرفوض'};
+  return [['رقم الطلب','الاسم','البريد','الهاتف','التخصص','الدورة','تاريخ الطلب','الحالة','اسم المستخدم'],...list.map(r=>[r.id,r.name,r.email,r.phone,r.specialty,r.course,r.date,names[r.status]||r.status,r.username||''])];
+}
+$('#exportRequests').addEventListener('click',()=>{
+  const list=data.requests.filter(r=>requestFilter==='all'||r.status===requestFilter);
+  if(!list.length){showToast('لا توجد طلبات للتصدير','error');return}
+  downloadCsv(requestsCsvRows(list),`sarh-requests-${new Date().toISOString().slice(0,10)}.csv`);
+});
 
 // Course management
 $$('[data-open-course-modal]').forEach(button=>button.addEventListener('click',()=>{

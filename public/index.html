@@ -58,11 +58,10 @@
               <img src="assets/engineering-hero.jpg" alt="مهندس يعمل على مخططات ومشروعات هندسية" />
               <div class="image-shade"></div>
               <div class="course-progress-card">
-                <div class="progress-card-head"><span class="cad-icon">A</span><div><small>أكمل التعلم</small><strong>AutoCAD الاحترافي</strong></div><b>72%</b></div>
+                <div class="progress-card-head"><span class="cad-icon">A</span><div><small>مثال من بوابة المتدرب</small><strong>AutoCAD الاحترافي</strong></div><b>72%</b></div>
                 <div class="progress-track"><i style="width:72%"></i></div>
                 <div class="progress-meta"><span>18 من 25 درساً</span><span>12 ساعة تدريبية</span></div>
               </div>
-              <div class="live-card"><span class="live-dot"></span><div><small>جلسة مباشرة</small><strong>بعد 25 دقيقة</strong></div></div>
               <div class="floating-badge"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.4-3 8.3-7 10-4-1.7-7-5.6-7-10V6l7-3zM9 12l2 2 4-4"/></svg><span><strong>محتوى موثوق</strong><small>بإشراف مهندسين محترفين</small></span></div>
             </div>
           </div>
@@ -274,11 +273,12 @@
     <div class="dash-content">
       <header class="dash-topbar"><button class="dash-menu">☰</button><div class="dash-search">⌕ <input placeholder="ابحث في الدروس والدورات..." /></div><div class="topbar-actions"><button class="theme-toggle" type="button" data-theme-toggle aria-label="تفعيل الوضع المظلم" title="الوضع المظلم"><span class="theme-sun">☀</span><span class="theme-moon">☾</span></button><button class="notification">♧<i></i></button><div class="user-chip"><span id="studentInitial">م</span><div><strong id="studentNameTop">متدرب صرح</strong><small>متدرب</small></div><b>⌄</b></div></div></header>
       <main class="student-main">
-        <div class="welcome-row"><div><span>صباح التقدم 👋</span><h1>مرحباً، <b id="studentFirstName">محمد</b></h1><p>واصل تقدمك، أنت على بُعد خطوات من إتقان مهارة جديدة.</p></div><div class="current-streak"><span>🔥</span><div><strong>5 أيام</strong><small>سلسلة التعلم الحالية</small></div></div></div>
-        <section class="continue-card"><div class="continue-art"><span class="cad-icon big">A</span><div class="wireframe"></div></div><div class="continue-body"><span class="mini-label">تابع من حيث توقفت</span><h2>AutoCAD من الصفر إلى الاحتراف</h2><p>الوحدة الرابعة · الدرس 18: الطبقات وإدارة خصائص الرسم</p><div class="lesson-progress"><div><i></i></div><span>72%</span></div><button class="btn btn-primary" id="continueLearning">متابعة التعلم <b>▶</b></button></div><div class="course-circle"><strong>18</strong><span>من 25 درساً</span></div></section>
+        <div class="welcome-row"><div><span id="studentGreeting">مرحباً 👋</span><h1>مرحباً، <b id="studentFirstName"></b></h1><p>واصل تقدمك، أنت على بُعد خطوات من إتقان مهارة جديدة.</p></div></div>
+        <section class="continue-card hidden" id="continueCard"><div class="continue-art"><span class="cad-icon big" id="continueSymbol">A</span><div class="wireframe"></div></div><div class="continue-body"><span class="mini-label">تابع من حيث توقفت</span><h2 id="continueTitle"></h2><p id="continueLesson"></p><div class="lesson-progress"><div><i id="continueBar" style="width:0%"></i></div><span id="continuePercent">0%</span></div><button class="btn btn-primary" id="continueLearning">متابعة التعلم <b>▶</b></button></div><div class="course-circle"><strong id="continueDone">0</strong><span id="continueTotal">من 0 درساً</span></div></section>
+        <section class="continue-card continue-empty hidden" id="continueEmpty"><div class="continue-body"><span class="mini-label">لا توجد دورة مسجلة بعد</span><h2>لم تُسجَّل في أي دورة حتى الآن</h2><p>تواصل معنا عبر واتساب وسنساعدك في اختيار المسار المناسب وتفعيله في حسابك.</p><a class="btn btn-primary hidden" id="continueWhatsapp" target="_blank" rel="noopener">تواصل عبر واتساب</a></div></section>
         <div class="student-grid">
-          <section><div class="dash-section-head"><div><h2>دوراتي</h2><p>المسارات المسجلة في حسابك</p></div><button>عرض الكل ←</button></div><div class="my-courses" id="myCourses"></div></section>
-          <aside><div class="next-session"><div class="session-head"><span>الجلسة القادمة</span><b>مباشر</b></div><div class="calendar-date"><strong>18</strong><small>سبتمبر</small></div><h3>ورشة المخططات التنفيذية</h3><p>مع م. سامر الخطيب</p><div class="session-time">◷ 07:00 مساءً · 60 دقيقة</div><button>إضافة إلى التقويم</button></div><div class="achievement"><span>◆</span><div><strong>إنجاز جديد قريب!</strong><small>أكمل درسين لتحصل على شارة المثابرة.</small><div><i style="width:68%"></i></div></div></div></aside>
+          <section><div class="dash-section-head"><div><h2>دوراتي</h2><p>المسارات المسجلة في حسابك</p></div><button data-student-view="courses">عرض الكل ←</button></div><div class="my-courses" id="myCourses"></div></section>
+          <aside><div class="next-session hidden" id="nextSession"><div class="session-head"><span>الجلسة القادمة</span><b>مباشر</b></div><div class="calendar-date"><strong id="nsDay"></strong><small id="nsMonth"></small></div><h3 id="nsTitle"></h3><p id="nsInstructor"></p><div class="session-time" id="nsTime"></div><button type="button" id="nsCalendar">إضافة إلى التقويم</button></div></aside>
         </div>
       </main>
     </div>
@@ -289,26 +289,26 @@
     <aside class="dash-sidebar admin-sidebar">
       <a class="brand dash-brand" href="#"><span class="brand-logo-wrap"><img src="assets/sarh-logo.png" alt="شعار صرح" /></span><span><strong>أكاديمية صرح</strong><small>لوحة الإدارة</small></span></a>
       <nav><button class="active" data-admin-view="overview"><span>▦</span>نظرة عامة</button><button data-admin-view="requests"><span>♙</span>طلبات الانضمام <i id="pendingBadge">0</i></button><button data-admin-view="students"><span>♚</span>المتدربون</button><button data-admin-view="courses"><span>▷</span>إدارة الدورات</button><button data-admin-view="reports"><span>▥</span>التقارير</button><button data-admin-view="settings"><span>⚙</span>الإعدادات</button></nav>
-      <div class="admin-mini-profile"><span>أ</span><div><strong>مدير المنصة</strong><small>admin@sarh.com</small></div></div>
+      <div class="admin-mini-profile"><span id="adminProfileInitial">أ</span><div><strong id="adminProfileName">مدير المنصة</strong><small id="adminProfileEmail" dir="ltr"></small></div></div>
       <button class="dash-logout" data-logout>↪ تسجيل الخروج</button>
     </aside>
     <div class="dash-content">
-      <header class="dash-topbar"><button class="dash-menu">☰</button><div><h2>لوحة الإدارة</h2><span class="breadcrumb">الرئيسية / نظرة عامة</span></div><div class="topbar-actions"><button class="admin-site-btn" id="viewSite">↗ عرض المنصة</button><button class="theme-toggle" type="button" data-theme-toggle aria-label="تفعيل الوضع المظلم" title="الوضع المظلم"><span class="theme-sun">☀</span><span class="theme-moon">☾</span></button><button class="notification">♧<i></i></button><div class="user-chip"><span>أ</span><div><strong>مدير صرح</strong><small>صلاحية كاملة</small></div><b>⌄</b></div></div></header>
+      <header class="dash-topbar"><button class="dash-menu">☰</button><div><h2>لوحة الإدارة</h2><span class="breadcrumb">الرئيسية / نظرة عامة</span></div><div class="topbar-actions"><button class="admin-site-btn" id="viewSite">↗ عرض المنصة</button><button class="theme-toggle" type="button" data-theme-toggle aria-label="تفعيل الوضع المظلم" title="الوضع المظلم"><span class="theme-sun">☀</span><span class="theme-moon">☾</span></button><button class="notification">♧<i></i></button><div class="user-chip"><span id="adminChipInitial">أ</span><div><strong id="adminChipName">مدير المنصة</strong><small>صلاحية كاملة</small></div><b>⌄</b></div></div></header>
       <main class="admin-main">
-        <div class="admin-welcome"><div><h1>صباح الخير، مدير المنصة 👋</h1><p>إليك ملخص نشاط أكاديمية صرح اليوم.</p></div><span id="todayDate">الاثنين، 14 سبتمبر 2026</span></div>
+        <div class="admin-welcome"><div><h1 id="adminGreeting">مرحباً 👋</h1><p>إليك ملخص نشاط أكاديمية صرح اليوم.</p></div><span id="todayDate"></span></div>
         <div class="stats-grid">
-          <div class="stat-card"><span class="stat-icon users-icon">♙</span><div><small>إجمالي المتدربين</small><strong id="totalUsers">0</strong><em>+12% هذا الشهر</em></div><i class="sparkline">╱╲╱╱╲╱</i></div>
-          <div class="stat-card pending-stat"><span class="stat-icon requests-icon">▤</span><div><small>طلبات بانتظار المراجعة</small><strong id="pendingCount">0</strong><em>تحتاج إلى إجراء</em></div><i class="sparkline">╲╱╲╱╱</i></div>
-          <div class="stat-card"><span class="stat-icon course-icon">▷</span><div><small>الدورات النشطة</small><strong id="activeCoursesCount">0</strong><em id="lessonsStatText">0 درس منشور</em></div><i class="sparkline">╱╱╲╱╱</i></div>
-          <div class="stat-card"><span class="stat-icon completion-icon">↗</span><div><small>معدل إكمال الدورات</small><strong id="completionRate">0%</strong><em>محسوب من تقدم المتدربين</em></div><i class="sparkline">╱╲╱╱╱</i></div>
+          <div class="stat-card"><span class="stat-icon users-icon">♙</span><div><small>إجمالي المتدربين</small><strong id="totalUsers">0</strong></div></div>
+          <div class="stat-card pending-stat"><span class="stat-icon requests-icon">▤</span><div><small>طلبات بانتظار المراجعة</small><strong id="pendingCount">0</strong><em>تحتاج إلى إجراء</em></div></div>
+          <div class="stat-card"><span class="stat-icon course-icon">▷</span><div><small>الدورات النشطة</small><strong id="activeCoursesCount">0</strong><em id="lessonsStatText">0 درس منشور</em></div></div>
+          <div class="stat-card"><span class="stat-icon completion-icon">↗</span><div><small>معدل إكمال الدورات</small><strong id="completionRate">0%</strong><em>محسوب من تقدم المتدربين</em></div></div>
         </div>
         <section class="requests-section">
-          <div class="requests-header"><div><h2>طلبات الانضمام</h2><p>راجع الطلبات وأنشئ بيانات الدخول للمتدربين المقبولين</p></div><div class="table-actions"><div class="mini-search">⌕ <input id="requestSearch" placeholder="بحث بالاسم أو رقم الطلب" /></div><button class="filter-btn">☷ تصفية</button><button class="export-btn">⇩ تصدير</button></div></div>
+          <div class="requests-header"><div><h2>طلبات الانضمام</h2><p>راجع الطلبات وأنشئ بيانات الدخول للمتدربين المقبولين</p></div><div class="table-actions"><div class="mini-search">⌕ <input id="requestSearch" placeholder="بحث بالاسم أو رقم الطلب" /></div><button class="export-btn" id="exportRequests" type="button">⇩ تصدير</button></div></div>
           <div class="request-tabs" id="requestTabs"><button class="active" data-status="all">الكل <span id="allTabCount">0</span></button><button data-status="pending">بانتظار المراجعة <span id="pendingTabCount">0</span></button><button data-status="approved">تم القبول <span id="approvedTabCount">0</span></button><button data-status="rejected">مرفوض <span id="rejectedTabCount">0</span></button></div>
           <div class="table-wrap"><table><thead><tr><th>رقم الطلب</th><th>المتقدم</th><th>التخصص</th><th>الدورة المطلوبة</th><th>تاريخ الطلب</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody id="requestsTable"></tbody></table><div class="empty-state hidden" id="emptyRequests"><span>⌕</span><h3>لا توجد طلبات مطابقة</h3><p>جرّب تغيير البحث أو عامل التصفية.</p></div></div>
           <div class="table-footer"><span id="tableResultText">عرض 0 طلبات</span><div><button disabled>→</button><button class="active">1</button><button disabled>←</button></div></div>
         </section>
-        <div class="admin-bottom-grid"><div class="activity-panel"><div class="panel-head"><h3>آخر النشاطات</h3><button>عرض الكل</button></div><div id="activityList"></div></div><div class="quick-panel"><div class="panel-head"><h3>إجراءات سريعة</h3></div><button data-scroll-requests><span>＋</span><div><strong>مراجعة طلبات جديدة</strong><small>اعتماد أو رفض طلب انضمام</small></div><b>←</b></button><button data-open-course-modal><span>▷</span><div><strong>إضافة دورة</strong><small>إنشاء محتوى تدريبي جديد</small></div><b>←</b></button><button data-open-student-modal><span>♙</span><div><strong>إضافة متدرب يدوياً</strong><small>إنشاء حساب دون طلب مسبق</small></div><b>←</b></button></div></div>
+        <div class="admin-bottom-grid"><div class="activity-panel"><div class="panel-head"><h3>آخر النشاطات</h3></div><div id="activityList"></div></div><div class="quick-panel"><div class="panel-head"><h3>إجراءات سريعة</h3></div><button data-scroll-requests><span>＋</span><div><strong>مراجعة طلبات جديدة</strong><small>اعتماد أو رفض طلب انضمام</small></div><b>←</b></button><button data-open-course-modal><span>▷</span><div><strong>إضافة دورة</strong><small>إنشاء محتوى تدريبي جديد</small></div><b>←</b></button><button data-open-student-modal><span>♙</span><div><strong>إضافة متدرب يدوياً</strong><small>إنشاء حساب دون طلب مسبق</small></div><b>←</b></button></div></div>
       </main>
     </div>
   </div>

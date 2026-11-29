@@ -58,7 +58,8 @@
     document.querySelector('#studentView .dash-sidebar')?.classList.remove('open');
   }
   document.querySelectorAll('[data-student-view]').forEach(b=>b.addEventListener('click',()=>setStudentView(b.dataset.studentView)));
-  document.getElementById('continueLearning')?.addEventListener('click',()=>setStudentView('courses'));
+  document.getElementById('continueLearning')?.addEventListener('click',async()=>{const t=state.continueTarget;setStudentView('courses');if(t?.courseId)await openStudentCourse(t.courseId,t.lessonId)});
+  document.getElementById('nsCalendar')?.addEventListener('click',()=>{if(state.nextSession)downloadIcs(state.nextSession)});
 
   async function loadAdminV2(){
     if(!productionMode)return;
@@ -135,19 +136,67 @@
   document.getElementById('academySettingsForm').addEventListener('submit',async e=>{e.preventDefault();const fd=new FormData(e.target);try{state.settings=await api.updateSettings({academy_name:fd.get('academyName'),support_email:fd.get('supportEmail'),support_phone:fd.get('supportPhone'),allow_requests:fd.get('allowRequests')==='on'});showToast('تم حفظ إعدادات الأكاديمية')}catch(err){showToast(err.message,'error')}});
   document.getElementById('toggleSessionFormV2').addEventListener('click',()=>document.getElementById('sessionFormV2').classList.toggle('hidden'));
   document.getElementById('sessionFormV2').addEventListener('submit',async e=>{e.preventDefault();const fd=new FormData(e.target);try{await api.createSession({title:fd.get('title'),instructor:fd.get('instructor'),course_id:fd.get('courseId')||null,starts_at:new Date(fd.get('startsAt')).toISOString(),duration_minutes:Number(fd.get('duration')||60),meeting_url:fd.get('meetingUrl')||null,published:true});e.target.reset();e.target.classList.add('hidden');await loadAdminV2();showToast('تمت إضافة الجلسة')}catch(err){showToast(err.message,'error')}});
-  document.getElementById('exportReportV2').addEventListener('click',()=>{const rows=[['المتدرب','اسم المستخدم','الدورة','التقدم'],...state.enrollments.map(e=>[e.profiles?.full_name||'',e.profiles?.username||'',e.courses?.title||'',e.progress+'%'])];const csv='\ufeff'+rows.map(r=>r.map(v=>`"${String(v).replaceAll('"','""')}"`).join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='sarh-report.csv';a.click();URL.revokeObjectURL(a.href)});
+  document.getElementById('exportReportV2').addEventListener('click',()=>{downloadCsv([['المتدرب','اسم المستخدم','الدورة','التقدم'],...state.enrollments.map(e=>[e.profiles?.full_name||'',e.profiles?.username||'',e.courses?.title||'',e.progress+'%'])],'sarh-report.csv')});
 
   async function loadStudentV2(){
-    if(!productionMode||!currentUser)return;const calls=await Promise.allSettled([api.listCertificates(),api.listSessions(),api.getMyProgress()]);state.certificates=calls[0].status==='fulfilled'?calls[0].value:[];state.sessions=calls[1].status==='fulfilled'?calls[1].value:[];state.progress=calls[2].status==='fulfilled'?calls[2].value:[];renderStudentV2();
+    if(!productionMode||!currentUser)return;
+    const firstCourseId=(currentUser.enrollments||[])[0]?.courses?.id;
+    const calls=await Promise.allSettled([api.listCertificates(),api.listSessions(),api.getMyProgress(),firstCourseId?api.listCourseLessons(firstCourseId):Promise.resolve([])]);
+    state.certificates=calls[0].status==='fulfilled'?calls[0].value:[];state.sessions=calls[1].status==='fulfilled'?calls[1].value:[];state.progress=calls[2].status==='fulfilled'?calls[2].value:[];state.continueLessons=calls[3].status==='fulfilled'?calls[3].value:[];
+    renderStudentV2();
+  }
+  // بطاقة «تابع من حيث توقفت» تُبنى من أول تسجيل فعلي للطالب
+  function renderContinueCard(){
+    const card=document.getElementById('continueCard'),empty=document.getElementById('continueEmpty');if(!card||!empty)return;
+    const e=(currentUser.enrollments||[])[0];
+    if(!e?.courses){
+      card.classList.add('hidden');empty.classList.remove('hidden');state.continueTarget=null;
+      const wa=document.getElementById('continueWhatsapp'),url=whatsappUrl('مرحباً، أرغب في التسجيل في إحدى دورات أكاديمية صرح');wa.classList.toggle('hidden',!url);if(url)wa.href=url;return;
+    }
+    empty.classList.add('hidden');card.classList.remove('hidden');
+    const c=e.courses,progress=Math.round(Number(e.progress||0));
+    const lessons=(state.continueLessons||[]).filter(l=>l.published).sort((a,b)=>a.position-b.position);
+    const doneIds=new Set((state.progress||[]).filter(p=>p.completed).map(p=>p.lesson_id));
+    const done=lessons.filter(l=>doneIds.has(l.id)).length,next=lessons.find(l=>!doneIds.has(l.id));
+    document.getElementById('continueSymbol').textContent=courseSymbol(c.slug||'',c.title||'');
+    document.getElementById('continueTitle').textContent=c.title||'دورة صرح';
+    document.getElementById('continueLesson').textContent=next?`الدرس ${next.position}: ${next.title}`:(lessons.length?'أكملت جميع دروس هذه الدورة 🎉':'لم تُنشر دروس هذه الدورة بعد');
+    document.getElementById('continueBar').style.width=progress+'%';document.getElementById('continuePercent').textContent=progress+'%';
+    document.getElementById('continueDone').textContent=done;document.getElementById('continueTotal').textContent=`من ${lessons.length} درساً`;
+    document.getElementById('continueLearning').disabled=!lessons.length;
+    state.continueTarget={courseId:c.id,lessonId:(next||lessons[0])?.id||null};
+  }
+  // «الجلسة القادمة»: أقرب جلسة لم تبدأ بعد، أو تُخفى
+  function renderNextSession(){
+    const box=document.getElementById('nextSession');if(!box)return;
+    const enrolledIds=new Set((currentUser.enrollments||[]).map(e=>e.courses?.id).filter(Boolean)),now=Date.now();
+    const s=(state.sessions||[]).filter(x=>x.published!==false&&new Date(x.starts_at).getTime()>now&&(!x.course_id||enrolledIds.has(x.course_id))).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at))[0];
+    state.nextSession=s||null;if(!s){box.classList.add('hidden');return}
+    const d=new Date(s.starts_at);
+    document.getElementById('nsDay').textContent=d.getDate();
+    document.getElementById('nsMonth').textContent=new Intl.DateTimeFormat('ar-JO',{month:'long'}).format(d);
+    document.getElementById('nsTitle').textContent=s.title;
+    document.getElementById('nsInstructor').textContent=s.instructor?`مع ${s.instructor}`:'';
+    document.getElementById('nsTime').textContent=`◷ ${new Intl.DateTimeFormat('ar-JO',{weekday:'long',hour:'numeric',minute:'2-digit'}).format(d)} · ${s.duration_minutes} دقيقة`;
+    box.classList.remove('hidden');
+  }
+  function downloadIcs(s){
+    const start=new Date(s.starts_at),end=new Date(start.getTime()+Number(s.duration_minutes||60)*60000);
+    const fmt=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
+    const esc=v=>String(v||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+    const desc=[s.instructor?`المدرب: ${s.instructor}`:'',s.courses?.title?`الدورة: ${s.courses.title}`:'',s.meeting_url?`رابط الجلسة: ${s.meeting_url}`:''].filter(Boolean).join('\n');
+    const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Sarh Academy//Live Sessions//AR','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT',`UID:${s.id}@sarh-academy`,`DTSTAMP:${fmt(new Date())}`,`DTSTART:${fmt(start)}`,`DTEND:${fmt(end)}`,`SUMMARY:${esc(s.title)}`,desc?`DESCRIPTION:${esc(desc)}`:'',s.meeting_url?`URL:${esc(s.meeting_url)}`:'',s.meeting_url?`LOCATION:${esc(s.meeting_url)}`:'','END:VEVENT','END:VCALENDAR'].filter(Boolean);
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/calendar;charset=utf-8'}));a.download='sarh-session.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   }
   function renderStudentV2(){
+    renderContinueCard();renderNextSession();
     const es=currentUser.enrollments||[];document.getElementById('studentCourseCardsV2').innerHTML=es.map(e=>{const c=e.courses||{};return`<article class="v2-admin-course"><div class="v2-course-top"><span>${courseSymbol(c.slug,c.title)}</span><b>${Math.round(Number(e.progress||0))}%</b></div><small>${escapeHTML(c.category||'مسار هندسي')}</small><h3>${escapeHTML(c.title||'دورة صرح')}</h3><div class="v2-progress"><i style="width:${e.progress||0}%"></i></div><div class="v2-course-meta"><span>${c.lessons_count||0} درس</span><span>${c.duration_hours||0} ساعة</span></div><button class="btn btn-primary" data-open-student-course="${c.id}">فتح الدورة</button></article>`}).join('')||emptyBlock('لا توجد دورات مسجلة','تواصل مع الإدارة لإضافة دورة إلى حسابك.');
     document.getElementById('certificatesGridV2').innerHTML=state.certificates.map(c=>`<article class="v2-certificate"><span>◆</span><div><small>شهادة إتمام</small><h3>${escapeHTML(c.courses?.title||'دورة صرح')}</h3><p>رقم الشهادة: ${escapeHTML(c.certificate_no)}</p><time>${formatArabicDate(c.issued_at)}</time></div>${c.file_url?`<a href="${escapeHTML(c.file_url)}" target="_blank">تحميل</a>`:''}</article>`).join('')||emptyBlock('لا توجد شهادات بعد','أكمل جميع دروس إحدى دوراتك لتصدر شهادتك تلقائياً.');
     document.getElementById('studentSessionsListV2').innerHTML=state.sessions.filter(s=>new Date(s.starts_at)>new Date(Date.now()-86400000)).map(s=>sessionRow(s,false)).join('')||emptyBlock('لا توجد جلسات قادمة','ستظهر هنا الجلسات الجديدة التي تضيفها الإدارة.');
     const pf=document.getElementById('profileFormV2');pf.fullName.value=currentUser.name||'';pf.phone.value=currentUser.phone||'';pf.username.value=currentUser.username||'';
   }
-  async function openStudentCourse(courseId){
-    const enrollment=(currentUser.enrollments||[]).find(e=>e.courses?.id===courseId);state.activeCourse=enrollment?.courses;state.lessons=await api.listCourseLessons(courseId);state.progress=await api.getMyProgress();const panel=document.getElementById('coursePlayerV2');panel.classList.remove('hidden');panel.innerHTML=`<div class="v2-player-layout"><aside><button id="closePlayerV2">← العودة لدوراتي</button><small>محتوى الدورة</small><h3>${escapeHTML(state.activeCourse?.title||'الدورة')}</h3><div class="v2-progress"><i style="width:${enrollment?.progress||0}%"></i></div><div id="studentLessonListV2"></div></aside><main id="lessonViewerV2"></main></div>`;document.getElementById('closePlayerV2').onclick=()=>panel.classList.add('hidden');renderStudentLessonList();if(state.lessons[0])selectLesson(state.lessons[0].id);panel.scrollIntoView({behavior:'smooth'});
+  async function openStudentCourse(courseId,lessonId=null){
+    const enrollment=(currentUser.enrollments||[]).find(e=>e.courses?.id===courseId);state.activeCourse=enrollment?.courses;state.lessons=await api.listCourseLessons(courseId);state.progress=await api.getMyProgress();const panel=document.getElementById('coursePlayerV2');panel.classList.remove('hidden');panel.innerHTML=`<div class="v2-player-layout"><aside><button id="closePlayerV2">← العودة لدوراتي</button><small>محتوى الدورة</small><h3>${escapeHTML(state.activeCourse?.title||'الدورة')}</h3><div class="v2-progress"><i style="width:${enrollment?.progress||0}%"></i></div><div id="studentLessonListV2"></div></aside><main id="lessonViewerV2"></main></div>`;document.getElementById('closePlayerV2').onclick=()=>panel.classList.add('hidden');renderStudentLessonList();if(state.lessons[0])selectLesson(lessonId&&state.lessons.some(l=>l.id===lessonId)?lessonId:state.lessons[0].id);panel.scrollIntoView({behavior:'smooth'});
   }
   function renderStudentLessonList(){document.getElementById('studentLessonListV2').innerHTML=state.lessons.map(l=>{const done=state.progress.some(p=>p.lesson_id===l.id&&p.completed);return`<button data-play-lesson="${l.id}" class="${done?'done':''}"><span>${done?'✓':l.position}</span><div><strong>${escapeHTML(l.title)}</strong><small>${l.duration_minutes||0} دقيقة</small></div></button>`}).join('')||'<p>لم تنشر دروس هذه الدورة بعد.</p>'}
   function videoEmbed(url){
