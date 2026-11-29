@@ -130,3 +130,4 @@ html[data-theme="dark"] ::selection{background:var(--orange);color:#102d43}
 .legal-contact li:has(> .hidden:only-child){display:none}.legal-footer{background:#061829;color:#8ea1af;font-size:12px}.legal-footer-inner{min-height:66px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 0}.legal-footer nav{display:flex;gap:18px;flex-wrap:wrap}.legal-footer a:hover,.legal-footer a[aria-current]{color:var(--orange)}
 html[data-theme="dark"] .legal-main h1,html[data-theme="dark"] .legal-main h2{color:#eef4f7}html[data-theme="dark"] .legal-draft{background:#312a17;border-color:#765829;color:#f7c56d!important}
 @media(max-width:850px){.footer-links{grid-template-columns:1fr 1fr}}@media(max-width:600px){.legal-main{padding:28px 0 50px}.legal-main h1{font-size:27px}.legal-header .btn{display:inline-flex;padding:0 12px}}
+.turnstile-box{margin:4px 0 12px;min-height:65px}.turnstile-box:empty{min-height:0}

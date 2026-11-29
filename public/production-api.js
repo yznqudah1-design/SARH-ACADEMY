@@ -58,11 +58,10 @@
       try{if(session)await fetch(`${this.url}/auth/v1/logout`,{method:'POST',headers:this.publicHeaders({Authorization:`Bearer ${session.access_token}`})})}catch{}
       localStorage.removeItem(this.sessionKey);
     }
+    // يُرسل الطلب إلى Pages Function التي تتحقق من Turnstile ثم تستدعي قاعدة البيانات بالمفتاح السري
     async submitApplication(form){
-      const response=await fetch(`${this.url}/rest/v1/rpc/submit_enrollment_request`,{method:'POST',headers:this.publicHeaders(),body:JSON.stringify({
-        p_full_name:form.name,p_email:form.email,p_phone:form.phone,p_specialty:form.specialty,p_course_title:form.course
-      })});
-      const payload=await this.parse(response);return Array.isArray(payload)?payload[0]:payload;
+      const response=await fetch('/api/apply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(form)});
+      return this.parse(response);
     }
     async authenticatedFetch(url,options={}){
       const session=await this.ensureSession();

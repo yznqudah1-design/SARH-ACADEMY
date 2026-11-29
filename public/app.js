@@ -171,11 +171,25 @@ function humanizeAuthError(message=''){
 $('#joinForm').addEventListener('submit',async e=>{
   e.preventDefault();const fd=new FormData(e.target);const form={name:fd.get('name').trim(),phone:fd.get('phone').trim(),email:fd.get('email').trim(),specialty:fd.get('specialty'),course:fd.get('course')};const submit=$('button[type="submit"]',e.target);
   if(!productionMode){showToast(SERVER_ERROR,'error');return}
+  form.turnstileToken=turnstileToken();
+  if(!form.turnstileToken){showToast(turnstileState==='unavailable'?'التحقق الأمني غير متاح حالياً، حاول لاحقاً أو تواصل معنا عبر واتساب':'يرجى إكمال التحقق الأمني قبل الإرسال','error');return}
   submit.disabled=true;const label=$('span',submit);const original=label.textContent;label.textContent='جارٍ إرسال الطلب...';
   try{const result=await api.submitApplication(form);e.target.reset();$('#newRequestId').textContent=result.reference_id;openModal('successModal')}
-  catch(err){showToast(err.message||'تعذر إرسال الطلب، حاول مجدداً','error')}
-  finally{submit.disabled=false;label.textContent=original}
+  catch(err){showToast(/failed to fetch|network/i.test(err.message||'')?SERVER_ERROR:(err.message||'تعذر إرسال الطلب، حاول مجدداً'),'error')}
+  finally{submit.disabled=false;label.textContent=original;resetTurnstile()}
 });
+
+// Cloudflare Turnstile (المفتاح العام فقط — السر في Cloudflare)
+let turnstileWidgetId=null,turnstileState='idle';
+function turnstileToken(){try{return turnstileWidgetId!==null&&window.turnstile?window.turnstile.getResponse(turnstileWidgetId)||'':''}catch{return ''}}
+function resetTurnstile(){try{if(turnstileWidgetId!==null)window.turnstile?.reset(turnstileWidgetId)}catch{}}
+function initTurnstile(){
+  const box=$('#turnstileWidget'),siteKey=String(sarhConfig.TURNSTILE_SITE_KEY||'').trim();
+  if(!box||!siteKey||!productionMode){turnstileState='unavailable';box?.classList.add('hidden');return}
+  window.onSarhTurnstileLoad=()=>{try{turnstileWidgetId=window.turnstile.render(box,{sitekey:siteKey,action:'apply',language:'ar',theme:document.documentElement.getAttribute('data-theme')==='dark'?'dark':'light'});turnstileState='ready'}catch(err){console.warn('Turnstile render failed',err);turnstileState='unavailable'}};
+  const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onSarhTurnstileLoad';s.async=true;s.defer=true;s.onerror=()=>{turnstileState='unavailable'};document.head.appendChild(s);
+}
+initTurnstile();
 
 // Intro videos (real embeds)
 let platformIntroUrl='';let previewLesson=null;

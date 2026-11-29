@@ -50,3 +50,19 @@ grant select on public.lessons to anon;
 drop policy if exists "lessons_public_preview" on public.lessons;
 create policy "lessons_public_preview" on public.lessons for select to anon
   using (published and is_preview and exists(select 1 from public.courses c where c.id=lessons.course_id and c.published));
+-- ── المهمة 6: صلاحية service_role على دالة الطلب (آمن الآن) ─────────────
+-- الدالة تُستدعى من /api/apply بالمفتاح السري بعد التحقق من Turnstile.
+grant execute on function public.submit_enrollment_request(text,text,text,text,text) to service_role;
+
+-- ═══════════════════════════════════════════════════════════════════════
+-- (ب) شغّله بعد نشر الواجهة وإضافة سر Turnstile
+-- ═══════════════════════════════════════════════════════════════════════
+-- ⚠️ لا تشغّل هذا القسم إلا بعد التأكد من كل ما يلي:
+--   1. نُشرت الواجهة الجديدة على Cloudflare Pages (التي ترسل الطلب إلى /api/apply).
+--   2. أُضيف TURNSTILE_SECRET_KEY كـ Secret في Cloudflare، وضُبط TURNSTILE_SITE_KEY في config.js.
+--   3. أرسلت طلب انضمام تجريبياً من الموقع المنشور ونجح وظهر في لوحة الإدارة.
+-- بعد تشغيله لن يستطيع أحد استدعاء دالة الطلب مباشرة بمفتاح anon من المتصفح،
+-- وإذا شُغّل قبل الخطوات أعلاه سيتوقف استقبال طلبات الانضمام.
+
+revoke execute on function public.submit_enrollment_request(text,text,text,text,text) from public, anon, authenticated;
+grant execute on function public.submit_enrollment_request(text,text,text,text,text) to service_role;
