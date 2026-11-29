@@ -39,7 +39,7 @@ function renderCourses(filter=courseFilter){
   grid.innerHTML=list.map(c=>`<article class="course-card">
     <div class="course-cover ${c.type}"><span class="cover-level">${escapeHTML(c.level)}</span><span class="cover-symbol">${escapeHTML(c.symbol)}</span></div>
     <div class="course-body"><span class="course-category">${escapeHTML(c.category)}</span><h3>${escapeHTML(c.title)}</h3><p>${escapeHTML(c.desc)}</p>
-    <div class="course-meta"><span>▤ ${c.lessons} درساً</span><span>◷ ${c.hours} ساعة</span><span><b>★</b> ${c.rating}</span></div></div></article>`).join('');
+    <div class="course-meta"><span>▤ ${c.lessons} درساً</span><span>◷ ${c.hours} ساعة</span></div></div></article>`).join('');
 }
 renderCourses();
 function courseType(category=''){
@@ -55,11 +55,23 @@ function syncCourseSelect(){
 }
 async function syncPublishedCourses(){
   if(!productionMode){coursesState='error';renderCourses();syncCourseSelect();return}
-  try{const rows=await api.listPublicCourses();courses.splice(0,courses.length,...(rows||[]).map(c=>({id:c.slug,dbId:c.id,title:c.title,category:c.category||'دورة هندسية',type:courseType(c.category),level:c.level||'جميع المستويات',symbol:courseSymbol(c.slug,c.title),desc:c.description||'دورة هندسية تطبيقية من أكاديمية صرح.',lessons:Number(c.lessons_count||0),hours:Number(c.duration_hours||0),rating:'جديد'})));coursesState='ready'}
+  try{const rows=await api.listPublicCourses();courses.splice(0,courses.length,...(rows||[]).map(c=>({id:c.slug,dbId:c.id,title:c.title,category:c.category||'دورة هندسية',type:courseType(c.category),level:c.level||'جميع المستويات',symbol:courseSymbol(c.slug,c.title),desc:c.description||'دورة هندسية تطبيقية من أكاديمية صرح.',lessons:Number(c.lessons_count||0),hours:Number(c.duration_hours||0)})));coursesState='ready'}
   catch(err){console.warn('Could not load production courses',err);coursesState='error'}
   renderCourses();syncCourseSelect();
 }
 syncCourseSelect();syncPublishedCourses();
+// أرقام الثقة: تُعرض فقط من قاعدة البيانات، ولا يظهر عدد المتدربين إلا إذا تجاوز الحد الأدنى
+async function loadPublicStats(){
+  const row=$('#trustRow');if(!row||!productionMode)return;
+  try{
+    const stats=await api.getPublicStats();const min=Number(sarhConfig.MIN_PUBLIC_STUDENTS??50);const nf=new Intl.NumberFormat('ar-JO');
+    if(stats.active_students>=min){$('#trustValue').textContent=nf.format(stats.active_students);$('#trustLabel').textContent='متدرب نشط في صرح'}
+    else if(stats.published_courses>0){$('#trustValue').textContent=nf.format(stats.published_courses);$('#trustLabel').textContent=stats.published_courses===1?'دورة هندسية منشورة':'دورات هندسية منشورة'}
+    else return;
+    row.classList.remove('hidden');
+  }catch(err){console.warn('Could not load public stats',err)}
+}
+loadPublicStats();
 if(!productionMode)setTimeout(()=>showToast(SERVER_ERROR,'error'),300);
 $('#courseFilters').addEventListener('click',e=>{if(!e.target.dataset.filter)return;$$('#courseFilters button').forEach(b=>b.classList.remove('active'));e.target.classList.add('active');renderCourses(e.target.dataset.filter)});
 

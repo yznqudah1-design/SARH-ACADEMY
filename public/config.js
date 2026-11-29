@@ -4,5 +4,7 @@ window.SARH_CONFIG = {
   SUPABASE_ANON_KEY: 'sb_publishable_9McFKpJVFDOoGN8u-GkSuw_-5m-aUhv',
   PRODUCTION_MODE: true,
   SITE_NAME: 'أكاديمية صرح',
-  LOGIN_DOMAIN: 'sarh-login.app'
+  LOGIN_DOMAIN: 'sarh-login.app',
+  // لا يظهر عدد المتدربين في الصفحة الرئيسية إلا إذا بلغ هذا الحد؛ وإلا يُعرض عدد الدورات المنشورة.
+  MIN_PUBLIC_STUDENTS: 50
 };

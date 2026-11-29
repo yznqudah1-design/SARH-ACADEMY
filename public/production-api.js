@@ -74,6 +74,11 @@
       const response=await fetch(`${this.url}/rest/v1/courses?published=eq.true&select=${select}&order=created_at.asc`,{headers:this.publicHeaders()});
       return this.parse(response);
     }
+    async getPublicStats(){
+      const response=await fetch(`${this.url}/rest/v1/rpc/public_stats`,{method:'POST',headers:this.publicHeaders(),body:'{}'});
+      const payload=await this.parse(response);const row=Array.isArray(payload)?payload[0]:payload;
+      return {active_students:Number(row?.active_students||0),published_courses:Number(row?.published_courses||0)};
+    }
     async createCourse(course){
       const response=await this.authenticatedFetch(`${this.url}/rest/v1/courses`,{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(course)});
       const rows=await this.parse(response);return rows?.[0];
