@@ -176,7 +176,7 @@ $('#joinForm').addEventListener('submit',async e=>{
   const submit=$('button[type="submit"]',e.target);
   if(!productionMode){showToast(SERVER_ERROR,'error');return}
   form.turnstileToken=turnstileToken();
-  if(!form.turnstileToken){showToast(turnstileState==='unavailable'?'التحقق الأمني غير متاح حالياً، حاول لاحقاً أو تواصل معنا عبر واتساب':'يرجى إكمال التحقق الأمني قبل الإرسال','error');return}
+  if(!form.turnstileToken){showToast(turnstileState==='unavailable'?'التحقق الأمني غير متاح حالياً، حاول لاحقاً أو تواصل معنا عبر واتساب':turnstileState==='error'?'تعذر التحقق الأمني في متصفحك. حدّث الصفحة وحاول مجدداً، أو تواصل معنا عبر واتساب':'يرجى إكمال التحقق الأمني قبل الإرسال','error');return}
   submit.disabled=true;const label=$('span',submit);const original=label.textContent;label.textContent='جارٍ إرسال الطلب...';
   try{const result=await api.submitApplication(form);e.target.reset();syncApplicantFields();$('#newRequestId').textContent=result.reference_id;openModal('successModal')}
   catch(err){showToast(/failed to fetch|network/i.test(err.message||'')?SERVER_ERROR:(err.message||'تعذر إرسال الطلب، حاول مجدداً'),'error')}
@@ -198,7 +198,10 @@ function resetTurnstile(){try{if(turnstileWidgetId!==null)window.turnstile?.rese
 function initTurnstile(){
   const box=$('#turnstileWidget'),siteKey=String(sarhConfig.TURNSTILE_SITE_KEY||'').trim();
   if(!box||!siteKey||!productionMode){turnstileState='unavailable';box?.classList.add('hidden');return}
-  window.onSarhTurnstileLoad=()=>{try{turnstileWidgetId=window.turnstile.render(box,{sitekey:siteKey,action:'apply',language:'ar',theme:document.documentElement.getAttribute('data-theme')==='dark'?'dark':'light'});turnstileState='ready'}catch(err){console.warn('Turnstile render failed',err);turnstileState='unavailable'}};
+  window.onSarhTurnstileLoad=()=>{try{let retried=false;turnstileWidgetId=window.turnstile.render(box,{sitekey:siteKey,action:'apply',language:'ar',theme:document.documentElement.getAttribute('data-theme')==='dark'?'dark':'light','refresh-expired':'auto',
+    // عند فشل التحقق: نسجّل الرمز ونعيد المحاولة مرة واحدة بدلاً من خطأ غير معالج
+    'error-callback':code=>{console.warn('Turnstile error',code);turnstileState='error';if(!retried){retried=true;setTimeout(resetTurnstile,1500)}return true},
+    callback:()=>{turnstileState='ready'}});turnstileState='ready'}catch(err){console.warn('Turnstile render failed',err);turnstileState='unavailable'}};
   const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onSarhTurnstileLoad';s.async=true;s.defer=true;s.onerror=()=>{turnstileState='unavailable'};document.head.appendChild(s);
 }
 initTurnstile();
