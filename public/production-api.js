@@ -136,6 +136,8 @@
       const response=await fetch(`/api/admin/${path}`,{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.access_token}`},body:JSON.stringify(body)});
       return this.parse(response);
     }
+    async getRetention(){const session=await this.ensureSession();const r=await fetch('/api/admin/retention',{headers:{Authorization:`Bearer ${session.access_token}`}});return this.parse(r)}
+    runRetention(target){return this.adminAction('retention',{target})}
     approveRequest(body){return this.adminAction('approve',body)}
     rejectRequest(body){return this.adminAction('reject',body)}
   }

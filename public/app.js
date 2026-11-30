@@ -263,7 +263,7 @@ async function hydrateAdminData(){
   const [requests,students,audits]=await Promise.all([api.listRequests(),api.listStudents(),api.listAudit()]);
   data.requests=requests.map(r=>({dbId:r.id,id:r.reference_id,name:r.full_name,email:r.email,phone:r.phone,specialty:r.specialty,course:r.course_title,status:r.status,username:r.generated_username,rejectionReason:r.rejection_reason,date:formatArabicDate(r.created_at),applicantStatus:r.applicant_status||'',university:r.university||'',studyYear:r.study_year||''}));
   data.users=students.map(s=>({id:s.id,name:s.full_name,email:s.contact_email,username:s.username,status:s.status}));
-  const actionNames={approve_enrollment_request:'تم اعتماد حساب متدرب جديد',reject_enrollment_request:'تم رفض طلب انضمام'};
+  const actionNames={approve_enrollment_request:'تم اعتماد حساب متدرب جديد',reject_enrollment_request:'تم رفض طلب انضمام',retention_delete_rejected_requests:'حذف طلبات مرفوضة قديمة',retention_delete_suspended_accounts:'حذف حسابات موقوفة قديمة'};
   data.activities=audits.map(a=>({icon:a.action.startsWith('approve')?'✓':'×',text:actionNames[a.action]||a.action,time:relativeActivityTime(a.created_at)}));
 }
 function renderAdmin(){
