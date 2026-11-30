@@ -38,8 +38,41 @@
 | `SUPABASE_URL` | `https://bnjjbxrgifzbfawhhgja.supabase.co` | Text |
 | `SUPABASE_SECRET_KEY` | المفتاح الذي يبدأ بـ `sb_secret_` | Secret / Encrypt |
 | `LOGIN_DOMAIN` | `sarh-login.app` | Text |
+| `TURNSTILE_SECRET_KEY` | الـ Secret Key من ويدجت Turnstile (انظر القسم «ثالثاً (ب)») | Secret / Encrypt |
 
 بعد الحفظ افتح **Deployments** ثم اختر **Retry deployment** أو أنشئ نشرًا جديداً.
+
+## ثالثاً (ب): حماية نموذج الانضمام بـ Cloudflare Turnstile
+
+نموذج طلب الانضمام يُرسل إلى `/api/apply`، وهي Pages Function تتحقق من Turnstile قبل حفظ الطلب. لن يُقبل أي طلب قبل إكمال الخطوات التالية.
+
+### 1. إنشاء ويدجت Turnstile
+
+1. في لوحة Cloudflare افتح **Turnstile** من القائمة الجانبية (أو **Application security → Turnstile**).
+2. اضغط **Add widget**.
+3. Widget name: `sarh-academy-apply`.
+4. Hostnames: أضف `sarh-academy.pages.dev`، والنطاق الخاص إن وُجد، و`localhost` إن أردت الاختبار محلياً.
+5. Widget mode: **Managed**.
+6. اضغط **Create**. ستظهر قيمتان:
+   - **Site Key** (عام): ضعه في `public/config.js` في `TURNSTILE_SITE_KEY`.
+   - **Secret Key** (سري): لا تضعه في أي ملف؛ استخدمه في الخطوة التالية فقط.
+
+### 2. إضافة السر في Cloudflare Pages
+
+في مشروع Pages افتح **Settings → Variables and Secrets** وأضف لبيئتي Production وPreview:
+
+| الاسم | القيمة | النوع |
+|---|---|---|
+| `TURNSTILE_SECRET_KEY` | الـ Secret Key من الخطوة السابقة | Secret / Encrypt |
+
+ثم أعد النشر (**Deployments → Retry deployment**).
+
+### 3. سحب صلاحية الاستدعاء المباشر (بعد التأكد فقط)
+
+1. افتح الموقع المنشور، أرسل طلب انضمام تجريبياً، وتأكد من ظهوره في لوحة الإدارة.
+2. بعد نجاح الاختبار فقط، شغّل القسم **(ب)** في آخر `supabase/phase1.sql` داخل Supabase SQL Editor.
+
+> إذا شغّلت القسم (ب) قبل نشر الواجهة الجديدة وإضافة السر، سيتوقف استقبال طلبات الانضمام.
 
 ## رابعاً: ضبط عنوان الموقع في Supabase
 

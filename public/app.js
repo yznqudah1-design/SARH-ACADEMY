@@ -1,55 +1,17 @@
-const courses = [
-  {id:'autocad', title:'AutoCAD من الصفر إلى الاحتراف', category:'التصميم والرسم الهندسي', type:'design', level:'مبتدئ إلى متقدم', symbol:'A', desc:'أتقن الرسم ثنائي الأبعاد وإعداد المخططات التنفيذية باحتراف.', lessons:25, hours:18, rating:'4.9'},
-  {id:'primavera', title:'Primavera P6 لإدارة المشاريع', category:'إدارة المشاريع', type:'management', level:'متوسط', symbol:'P6', desc:'خطط وجدول وراقب المشاريع الهندسية باستخدام أقوى الأدوات.', lessons:21, hours:16, rating:'4.8'},
-  {id:'quantity', title:'حساب الكميات وحصر الأعمال', category:'المكتب الفني', type:'technical', level:'جميع المستويات', symbol:'QS', desc:'تعلم الحصر الدقيق وإعداد جداول الكميات والتسعير الهندسي.', lessons:19, hours:14, rating:'4.9'},
-  {id:'revit', title:'Revit BIM للمهندسين', category:'نمذجة معلومات البناء', type:'design', level:'متوسط', symbol:'R', desc:'أنشئ نماذج معلومات بناء متكاملة ومخططات قابلة للتنسيق.', lessons:28, hours:22, rating:'4.8'},
-  {id:'excel', title:'Excel المتقدم للمهندسين', category:'أدوات المكتب الفني', type:'technical', level:'مبتدئ إلى متقدم', symbol:'X', desc:'حلّل البيانات وأنشئ تقارير وجداول هندسية ذكية وفعالة.', lessons:17, hours:12, rating:'4.7'},
-  {id:'civil', title:'Civil 3D لتصميم الطرق', category:'التصميم المدني', type:'design', level:'متقدم', symbol:'C3', desc:'صمم الطرق والبنية التحتية والأسطح والمحاور باحتراف.', lessons:24, hours:20, rating:'4.9'}
-];
+// الدورات تُملأ من قاعدة البيانات فقط عبر api.listPublicCourses()
+const courses = [];
+let coursesState = 'loading'; // loading | ready | error
 
-const videoData = {
-  academy:{title:'كيف تعمل أكاديمية صرح؟', category:'جولة داخل المنصة', duration:'01:45'},
-  autocad:{title:'AutoCAD من الصفر إلى الاحتراف', category:'التصميم والرسم الهندسي', duration:'02:18'},
-  primavera:{title:'Primavera P6 لإدارة المشاريع', category:'إدارة المشاريع', duration:'03:05'},
-  quantity:{title:'حساب الكميات وحصر الأعمال', category:'المكتب الفني', duration:'02:42'}
-};
-
-const defaultData = {
-  requests:[
-    {id:'SRH-1048',name:'لينا محمود',email:'lina.mahmoud@email.com',phone:'0791234567',specialty:'هندسة معمارية',course:'Revit BIM للمهندسين',date:'14 سبتمبر 2026',status:'pending'},
-    {id:'SRH-1047',name:'عمر خالد',email:'omar.khaled@email.com',phone:'0779876543',specialty:'هندسة مدنية',course:'Primavera P6 لإدارة المشاريع',date:'14 سبتمبر 2026',status:'pending'},
-    {id:'SRH-1046',name:'سارة أحمد',email:'sara.ahmad@email.com',phone:'0785544332',specialty:'هندسة مدنية',course:'حساب الكميات وحصر الأعمال',date:'13 سبتمبر 2026',status:'pending'},
-    {id:'SRH-1045',name:'يوسف علي',email:'yousef.ali@email.com',phone:'0794455667',specialty:'هندسة ميكانيكية',course:'AutoCAD من الصفر إلى الاحتراف',date:'12 سبتمبر 2026',status:'approved',username:'sarh1045',password:'SRH@5921'},
-    {id:'SRH-1044',name:'نور محمد',email:'noor@email.com',phone:'0772233445',specialty:'هندسة معمارية',course:'Civil 3D المتقدم',date:'11 سبتمبر 2026',status:'rejected'}
-  ],
-  users:[
-    {id:'USR-1001',requestId:'DEMO',name:'محمد المهندس',email:'trainee@sarh.com',username:'trainee',password:'1234',course:'AutoCAD من الصفر إلى الاحتراف',status:'active'},
-    {id:'USR-1002',requestId:'SRH-1045',name:'يوسف علي',email:'yousef.ali@email.com',username:'sarh1045',password:'SRH@5921',course:'AutoCAD من الصفر إلى الاحتراف',status:'active'}
-  ],
-  activities:[
-    {icon:'✓',text:'تم اعتماد حساب يوسف علي',time:'منذ 45 دقيقة'},
-    {icon:'＋',text:'طلب انضمام جديد من لينا محمود',time:'منذ ساعة'},
-    {icon:'▷',text:'تم تحديث دورة AutoCAD الاحترافي',time:'منذ 3 ساعات'}
-  ]
-};
-
-let data = loadData();
+// بيانات لوحة الإدارة تُملأ من الخادم فقط (لا توجد بيانات تجريبية محلية)
+let data = {requests:[],users:[],activities:[]};
 let loginRole = 'student';
 let requestFilter = 'all';
 let requestSearch = '';
 let currentUser = null;
-let videoTimer = null;
 const sarhConfig = window.SARH_CONFIG || {};
 const api = window.SarhAPI ? new window.SarhAPI(sarhConfig) : null;
 const productionMode = Boolean(api && api.enabled);
-
-function loadData(){
-  const saved = localStorage.getItem('sarhAcademyData');
-  if(saved){ try{return JSON.parse(saved)}catch(e){} }
-  localStorage.setItem('sarhAcademyData', JSON.stringify(defaultData));
-  return JSON.parse(JSON.stringify(defaultData));
-}
-function saveData(){localStorage.setItem('sarhAcademyData',JSON.stringify(data))}
+const SERVER_ERROR = 'تعذر الاتصال بالخادم، حاول لاحقاً';
 function $(s,scope=document){return scope.querySelector(s)}
 function $$(s,scope=document){return [...scope.querySelectorAll(s)]}
 function escapeHTML(str=''){return String(str).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
@@ -64,14 +26,46 @@ function openModal(id){
 function closeModals(){
   $$('.modal').forEach(m=>{m.classList.remove('open');m.setAttribute('aria-hidden','true')});document.body.classList.remove('modal-open');stopVideo();
 }
+// تحويل رابط الفيديو إلى مصدر تضمين آمن (YouTube / Vimeo / Google Drive / ملف مباشر)
+function videoEmbedSource(url=''){
+  let u;try{u=new URL(String(url).trim())}catch{return null}
+  if(u.protocol!=='https:')return null;const host=u.hostname.replace(/^www\.|^m\./,'');
+  if(host==='youtu.be'||host.endsWith('youtube.com')||host==='youtube-nocookie.com'){
+    const m=u.href.match(/(?:youtu\.be\/|\/embed\/|\/shorts\/|\/live\/|\/v\/)([A-Za-z0-9_-]{6,})/);const id=m?.[1]||u.searchParams.get('v');
+    return id&&/^[A-Za-z0-9_-]+$/.test(id)?{type:'iframe',src:`https://www.youtube-nocookie.com/embed/${id}?rel=0&autoplay=1`}:null;
+  }
+  if(host.endsWith('vimeo.com')){
+    const m=u.pathname.match(/(?:\/video)?\/(\d+)(?:\/([A-Za-z0-9]+))?/);if(!m)return null;const h=m[2]||u.searchParams.get('h');
+    return{type:'iframe',src:`https://player.vimeo.com/video/${m[1]}?autoplay=1${h?`&h=${encodeURIComponent(h)}`:''}`};
+  }
+  if(host==='drive.google.com'||host==='docs.google.com'){
+    const m=u.pathname.match(/\/(?:file\/)?d\/([A-Za-z0-9_-]+)/);const id=m?.[1]||u.searchParams.get('id');
+    return id&&/^[A-Za-z0-9_-]+$/.test(id)?{type:'iframe',src:`https://drive.google.com/file/d/${id}/preview`}:null;
+  }
+  if(/\.(mp4|webm|ogg)$/i.test(u.pathname))return{type:'video',src:u.href};
+  return null;
+}
+function mountVideo(container,url){
+  container.replaceChildren();const source=videoEmbedSource(url);
+  if(!source){container.innerHTML='<div class="video-unavailable"><span>▷</span><p>تعذر تشغيل هذا الفيديو حالياً.</p></div>';return false}
+  const el=document.createElement(source.type==='iframe'?'iframe':'video');el.src=source.src;
+  if(source.type==='iframe'){el.allow='autoplay; fullscreen; picture-in-picture; encrypted-media';el.allowFullscreen=true;el.referrerPolicy='strict-origin-when-cross-origin';el.title='مشغل الفيديو'}
+  else{el.controls=true;el.autoplay=true;el.preload='metadata'}
+  container.appendChild(el);return true;
+}
 
 // Course cards
-function renderCourses(filter='all'){
+let courseFilter='all';
+function renderCourses(filter=courseFilter){
+  courseFilter=filter;const grid=$('#coursesGrid');
+  if(coursesState==='loading'){grid.innerHTML='<p class="courses-status">جارٍ تحميل الدورات…</p>';return}
+  if(coursesState==='error'){grid.innerHTML=`<p class="courses-status">${SERVER_ERROR}</p>`;return}
   const list=filter==='all'?courses:courses.filter(c=>c.type===filter);
-  $('#coursesGrid').innerHTML=list.map(c=>`<article class="course-card">
-    <div class="course-cover ${c.type}"><span class="cover-level">${c.level}</span><span class="cover-symbol">${c.symbol}</span></div>
-    <div class="course-body"><span class="course-category">${c.category}</span><h3>${c.title}</h3><p>${c.desc}</p>
-    <div class="course-meta"><span>▤ ${c.lessons} درساً</span><span>◷ ${c.hours} ساعة</span><span><b>★</b> ${c.rating}</span></div></div></article>`).join('');
+  if(!list.length){grid.innerHTML='<p class="courses-status">لا توجد دورات منشورة في هذا القسم حالياً.</p>';return}
+  grid.innerHTML=list.map(c=>`<article class="course-card">
+    <div class="course-cover ${c.type}"><span class="cover-level">${escapeHTML(c.level)}</span><span class="cover-symbol">${escapeHTML(c.symbol)}</span></div>
+    <div class="course-body"><span class="course-category">${escapeHTML(c.category)}</span><h3>${escapeHTML(c.title)}</h3><p>${escapeHTML(c.desc)}</p>
+    <div class="course-meta"><span>▤ ${c.lessons} درساً</span><span>◷ ${c.hours} ساعة</span></div></div></article>`).join('');
 }
 renderCourses();
 function courseType(category=''){
@@ -82,14 +76,39 @@ function courseSymbol(slug='',title=''){
 }
 function syncCourseSelect(){
   const select=$('#joinForm select[name="course"]');if(!select)return;const selected=select.value;
-  select.innerHTML='<option value="">اختر الدورة</option>'+courses.map(c=>`<option>${escapeHTML(c.title)}</option>`).join('');
-  if(courses.some(c=>c.title===selected))select.value=selected;
+  const placeholder=coursesState==='loading'?'جارٍ تحميل الدورات…':coursesState==='error'?'تعذر تحميل الدورات':(courses.length?'اختر الدورة':'لا توجد دورات متاحة حالياً');
+  select.innerHTML=`<option value="">${placeholder}</option>`+courses.filter(c=>c.dbId).map(c=>`<option value="${escapeHTML(c.dbId)}">${escapeHTML(c.title)}</option>`).join('');
+  if(courses.some(c=>c.dbId===selected))select.value=selected;
 }
 async function syncPublishedCourses(){
-  if(!productionMode)return;
-  try{const rows=await api.listPublicCourses();if(!rows?.length)return;courses.splice(0,courses.length,...rows.map(c=>({id:c.slug,title:c.title,category:c.category||'دورة هندسية',type:courseType(c.category),level:c.level||'جميع المستويات',symbol:courseSymbol(c.slug,c.title),desc:c.description||'دورة هندسية تطبيقية من أكاديمية صرح.',lessons:Number(c.lessons_count||0),hours:Number(c.duration_hours||0),rating:'جديد'})));renderCourses();syncCourseSelect()}catch(err){console.warn('Could not load production courses',err)}
+  if(!productionMode){coursesState='error';renderCourses();syncCourseSelect();return}
+  try{const rows=await api.listPublicCourses();courses.splice(0,courses.length,...(rows||[]).map(c=>({id:c.slug,dbId:c.id,title:c.title,category:c.category||'دورة هندسية',type:courseType(c.category),level:c.level||'جميع المستويات',symbol:courseSymbol(c.slug,c.title),desc:c.description||'دورة هندسية تطبيقية من أكاديمية صرح.',lessons:Number(c.lessons_count||0),hours:Number(c.duration_hours||0),introVideo:c.intro_video_url||'',introDuration:c.intro_video_duration||''})));coursesState='ready'}
+  catch(err){console.warn('Could not load production courses',err);coursesState='error'}
+  renderCourses();syncCourseSelect();renderIntroVideos();
+}
+// قسم «تعرّف على دوراتنا»: من الدورات المنشورة التي لديها فيديو تعريفي فقط
+function renderIntroVideos(){
+  const list=courses.filter(c=>c.introVideo&&videoEmbedSource(c.introVideo)).slice(0,3);const has=list.length>0;
+  $('#intro-videos').classList.toggle('hidden',!has);$$('[data-intro-link]').forEach(a=>a.classList.toggle('hidden',!has));
+  const art={design:['thumb-autocad','<div class="screen-art cad-screen"><span class="toolbar"></span><svg viewBox="0 0 300 160"><path d="M35 130L80 45l53 29 50-35 78 48-40 43zM80 45v85m53-56v56m50-91v91M35 130h226"/></svg></div>'],management:['thumb-primavera','<div class="screen-art primavera-screen"><span class="sidebars"></span><div class="gantt"><i></i><i></i><i></i><i></i><i></i></div></div>'],technical:['thumb-quantity','<div class="screen-art quantity-screen"><div class="plan-lines"></div><div class="calc"><b>128.50</b><span>× 24.00</span><em>3,084</em></div></div>']};
+  $('#introVideoGrid').innerHTML=list.map((c,i)=>{const [cls,svg]=art[c.type]||art.design;return`<article class="video-card reveal${i?` delay-${i}`:''}" data-video="${escapeHTML(c.id)}" tabindex="0" role="button" aria-label="تشغيل الفيديو التعريفي لدورة ${escapeHTML(c.title)}">
+    <div class="video-thumb ${cls}">${svg}${c.introDuration?`<span class="duration">${escapeHTML(c.introDuration)}</span>`:''}<span class="play-button" aria-hidden="true">▶</span></div>
+    <div class="video-info"><div><small>${escapeHTML(c.category)}</small><h3>${escapeHTML(c.title)}</h3></div><span class="circle-arrow">↗</span></div></article>`}).join('');
 }
 syncCourseSelect();syncPublishedCourses();
+// أرقام الثقة: تُعرض فقط من قاعدة البيانات، ولا يظهر عدد المتدربين إلا إذا تجاوز الحد الأدنى
+async function loadPublicStats(){
+  const row=$('#trustRow');if(!row||!productionMode)return;
+  try{
+    const stats=await api.getPublicStats();const min=Number(sarhConfig.MIN_PUBLIC_STUDENTS??50);const nf=new Intl.NumberFormat('ar-JO');
+    if(stats.active_students>=min){$('#trustValue').textContent=nf.format(stats.active_students);$('#trustLabel').textContent='متدرب نشط في صرح'}
+    else if(stats.published_courses>0){$('#trustValue').textContent=nf.format(stats.published_courses);$('#trustLabel').textContent=stats.published_courses===1?'دورة هندسية منشورة':'دورات هندسية منشورة'}
+    else return;
+    row.classList.remove('hidden');
+  }catch(err){console.warn('Could not load public stats',err)}
+}
+loadPublicStats();
+if(!productionMode)setTimeout(()=>showToast(SERVER_ERROR,'error'),300);
 $('#courseFilters').addEventListener('click',e=>{if(!e.target.dataset.filter)return;$$('#courseFilters button').forEach(b=>b.classList.remove('active'));e.target.classList.add('active');renderCourses(e.target.dataset.filter)});
 
 // Navigation
@@ -97,7 +116,7 @@ $('#menuToggle').addEventListener('click',()=>$('#mainNav').classList.toggle('op
 $$('#mainNav a').forEach(a=>a.addEventListener('click',()=>$('#mainNav').classList.remove('open')));
 window.addEventListener('scroll',()=>{
   const ids=['home','intro-videos','courses','how-it-works','faq'];let current='home';
-  ids.forEach(id=>{const s=$('#'+id);if(s&&scrollY>=s.offsetTop-150)current=id});
+  ids.forEach(id=>{const s=$('#'+id);if(s&&!s.classList.contains('hidden')&&scrollY>=s.offsetTop-150)current=id});
   $$('#mainNav a').forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+current));
 });
 
@@ -118,40 +137,30 @@ $$('[data-go-join]').forEach(b=>b.addEventListener('click',()=>{closeModals();se
 // Login
 function setLoginRole(role){
   loginRole=role; $$('.login-tabs button').forEach(b=>b.classList.toggle('active',b.dataset.role===role));
-  const d=$('#demoCredentials');
-  d.classList.toggle('hidden',productionMode);
-  if(!productionMode)d.innerHTML=role==='admin'?'<span>بيانات الإدارة</span><code>admin</code><i>/</i><code>sarh2026</code><button type="button" id="fillDemo">استخدام</button>':'<span>بيانات التجربة</span><code>trainee</code><i>/</i><code>1234</code><button type="button" id="fillDemo">استخدام</button>';
   const usernameInput=$('#loginForm input[name="username"]');
   usernameInput.placeholder=role==='admin'?'أدخل اسم مستخدم الإدارة':'أدخل اسم المستخدم الصادر من الإدارة';
-  $('#loginError').textContent=''; bindFillDemo();
+  $('#loginError').textContent='';
 }
-function bindFillDemo(){const b=$('#fillDemo');if(b)b.onclick=()=>{const f=$('#loginForm');f.username.value=loginRole==='admin'?'admin':'trainee';f.password.value=loginRole==='admin'?'sarh2026':'1234'}}
-bindFillDemo();
 $$('.login-tabs button').forEach(b=>b.addEventListener('click',()=>setLoginRole(b.dataset.role)));
 $('.show-pass').addEventListener('click',e=>{const input=$('#loginForm input[name=password]');input.type=input.type==='password'?'text':'password';e.target.textContent=input.type==='password'?'إظهار':'إخفاء'});
 $('#forgotBtn').addEventListener('click',()=>showToast('يرجى التواصل مع إدارة الأكاديمية لاستعادة بيانات الدخول.','error'));
 $('#loginForm').addEventListener('submit',async e=>{
   e.preventDefault();const fd=new FormData(e.target);const username=fd.get('username').trim();const password=fd.get('password');const error=$('#loginError');const submit=$('button[type="submit"]',e.target);error.textContent='';
-  if(productionMode){
-    submit.disabled=true;submit.querySelector('b').textContent='…';
-    try{
-      const result=await api.signIn(username,password);const p=result.profile;
-      if(p.role!==loginRole)throw new Error(loginRole==='admin'?'هذا الحساب لا يملك صلاحية الإدارة':'يرجى استخدام بوابة المتدربين لهذا الحساب');
-      if(p.status!=='active')throw new Error('هذا الحساب غير نشط، يرجى التواصل مع الإدارة');
-      currentUser={id:p.id,name:p.full_name,email:p.contact_email,username:p.username,role:p.role,status:p.status,course:courses[0].title,enrollments:[]};
-      if(p.role==='admin')await hydrateAdminData();else{currentUser.enrollments=await api.getMyEnrollments();currentUser.course=currentUser.enrollments[0]?.courses?.title||courses[0].title;}
-      closeModals();showDashboard(p.role);showToast(`مرحباً ${p.full_name}، تم تسجيل الدخول بأمان`);
-    }catch(err){await api.signOut().catch(()=>{});error.textContent=humanizeAuthError(err.message)}
-    finally{submit.disabled=false;submit.querySelector('b').textContent='←'}
-    return;
-  }
-  if(loginRole==='admin'){
-    if(username==='admin'&&password==='sarh2026'){closeModals();showDashboard('admin');showToast('مرحباً بك في لوحة إدارة صرح')}else error.textContent='بيانات الإدارة غير صحيحة. جرّب admin / sarh2026';
-  }else{
-    const user=data.users.find(u=>u.username===username&&u.password===password&&u.status==='active');
-    if(user){currentUser=user;closeModals();showDashboard('student');showToast(`مرحباً ${user.name}، نتمنى لك تعلماً ممتعاً`)}else error.textContent='بيانات الدخول غير صحيحة، أو أن حسابك لم يُعتمد بعد.';
-  }
+  if(!productionMode){error.textContent=SERVER_ERROR;return}
+  submit.disabled=true;submit.querySelector('b').textContent='…';
+  try{
+    const result=await api.signIn(username,password);const p=result.profile;
+    if(p.role!==loginRole)throw new Error(loginRole==='admin'?'هذا الحساب لا يملك صلاحية الإدارة':'يرجى استخدام بوابة المتدربين لهذا الحساب');
+    if(p.status!=='active')throw new Error('هذا الحساب غير نشط، يرجى التواصل مع الإدارة');
+    await startSession(p);
+    closeModals();showDashboard(p.role);showToast(`مرحباً ${p.full_name}، تم تسجيل الدخول بأمان`);
+  }catch(err){await api.signOut().catch(()=>{});error.textContent=humanizeAuthError(err.message)}
+  finally{submit.disabled=false;submit.querySelector('b').textContent='←'}
 });
+async function startSession(p){
+  currentUser={id:p.id,name:p.full_name,email:p.contact_email,username:p.username,phone:p.phone,role:p.role,status:p.status,course:'',enrollments:[]};
+  if(p.role==='admin')await hydrateAdminData();else{currentUser.enrollments=await api.getMyEnrollments();currentUser.course=currentUser.enrollments[0]?.courses?.title||'';}
+}
 function humanizeAuthError(message=''){
   if(/invalid login credentials/i.test(message))return 'اسم المستخدم أو كلمة المرور غير صحيحة.';
   if(/email not confirmed/i.test(message))return 'الحساب لم يُفعّل بعد من الإدارة.';
@@ -161,25 +170,58 @@ function humanizeAuthError(message=''){
 
 // Request form
 $('#joinForm').addEventListener('submit',async e=>{
-  e.preventDefault();const fd=new FormData(e.target);const form={name:fd.get('name').trim(),phone:fd.get('phone').trim(),email:fd.get('email').trim(),specialty:fd.get('specialty'),course:fd.get('course')};const submit=$('button[type="submit"]',e.target);
-  if(productionMode){
-    submit.disabled=true;const label=$('span',submit);const original=label.textContent;label.textContent='جارٍ إرسال الطلب...';
-    try{const result=await api.submitApplication(form);e.target.reset();$('#newRequestId').textContent=result.reference_id;openModal('successModal')}
-    catch(err){showToast(err.message||'تعذر إرسال الطلب، حاول مجدداً','error')}
-    finally{submit.disabled=false;label.textContent=original}
-    return;
-  }
-  const n=1049+data.requests.length+Math.floor(Math.random()*30);const id='SRH-'+n;
-  const req={id,...form,date:'14 سبتمبر 2026',status:'pending'};
-  data.requests.unshift(req);data.activities.unshift({icon:'＋',text:`طلب انضمام جديد من ${req.name}`,time:'الآن'});saveData();e.target.reset();$('#newRequestId').textContent=id;openModal('successModal');
+  e.preventDefault();const fd=new FormData(e.target);const applicantStatus=fd.get('applicantStatus');
+  const form={name:fd.get('name').trim(),phone:fd.get('phone').trim(),email:fd.get('email').trim(),specialty:fd.get('specialty'),courseId:fd.get('course'),applicantStatus};
+  if(applicantStatus==='student'){form.university=(fd.get('university')||'').trim();form.studyYear=Number(fd.get('studyYear')||0)}
+  const submit=$('button[type="submit"]',e.target);
+  if(!productionMode){showToast(SERVER_ERROR,'error');return}
+  form.turnstileToken=turnstileToken();
+  if(!form.turnstileToken){showToast(turnstileState==='unavailable'?'التحقق الأمني غير متاح حالياً، حاول لاحقاً أو تواصل معنا عبر واتساب':'يرجى إكمال التحقق الأمني قبل الإرسال','error');return}
+  submit.disabled=true;const label=$('span',submit);const original=label.textContent;label.textContent='جارٍ إرسال الطلب...';
+  try{const result=await api.submitApplication(form);e.target.reset();syncApplicantFields();$('#newRequestId').textContent=result.reference_id;openModal('successModal')}
+  catch(err){showToast(/failed to fetch|network/i.test(err.message||'')?SERVER_ERROR:(err.message||'تعذر إرسال الطلب، حاول مجدداً'),'error')}
+  finally{submit.disabled=false;label.textContent=original;resetTurnstile()}
 });
 
-// Video prototype
-$$('[data-video]').forEach(el=>el.addEventListener('click',e=>{e.preventDefault();openVideo(el.dataset.video)}));
-function openVideo(key){const v=videoData[key]||videoData.academy;$('#videoTitle').textContent=v.title;$('#videoCategory').textContent=v.category;$('#captionTitle').textContent=v.title;$('#fakeTime').textContent=`00:00 / ${v.duration}`;$('#prototypeVideo').classList.remove('playing');$('#fakeProgress').style.width='0';$('#videoPlayToggle').textContent='▶';openModal('videoModal')}
-function toggleVideo(){const player=$('#prototypeVideo');const playing=player.classList.toggle('playing');$('#videoPlayToggle').textContent=playing?'Ⅱ':'▶';$('#controlPlay').textContent=playing?'Ⅱ':'▶';if(playing){let sec=0;clearInterval(videoTimer);videoTimer=setInterval(()=>{sec++;const m=String(Math.floor(sec/60)).padStart(2,'0'),s=String(sec%60).padStart(2,'0');const total=$('#fakeTime').textContent.split('/')[1];$('#fakeTime').textContent=`${m}:${s} /${total}`;if(sec>=12)stopVideo()},1000)}else clearInterval(videoTimer)}
-function stopVideo(){clearInterval(videoTimer);const p=$('#prototypeVideo');if(p)p.classList.remove('playing')}
-$('#videoPlayToggle').addEventListener('click',toggleVideo);$('#controlPlay').addEventListener('click',toggleVideo);
+// حقلا «الجامعة» و«السنة الدراسية» يظهران فقط للطالب الجامعي
+function syncApplicantFields(){
+  const f=$('#joinForm'),student=f.applicantStatus.value==='student';
+  $('#studentFields').classList.toggle('hidden',!student);f.university.required=student;f.studyYear.required=student;
+  if(!student){f.university.value='';f.studyYear.value=''}
+}
+$('#joinForm select[name="applicantStatus"]').addEventListener('change',syncApplicantFields);
+
+// Cloudflare Turnstile (المفتاح العام فقط — السر في Cloudflare)
+let turnstileWidgetId=null,turnstileState='idle';
+function turnstileToken(){try{return turnstileWidgetId!==null&&window.turnstile?window.turnstile.getResponse(turnstileWidgetId)||'':''}catch{return ''}}
+function resetTurnstile(){try{if(turnstileWidgetId!==null)window.turnstile?.reset(turnstileWidgetId)}catch{}}
+function initTurnstile(){
+  const box=$('#turnstileWidget'),siteKey=String(sarhConfig.TURNSTILE_SITE_KEY||'').trim();
+  if(!box||!siteKey||!productionMode){turnstileState='unavailable';box?.classList.add('hidden');return}
+  window.onSarhTurnstileLoad=()=>{try{turnstileWidgetId=window.turnstile.render(box,{sitekey:siteKey,action:'apply',language:'ar',theme:document.documentElement.getAttribute('data-theme')==='dark'?'dark':'light'});turnstileState='ready'}catch(err){console.warn('Turnstile render failed',err);turnstileState='unavailable'}};
+  const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onSarhTurnstileLoad';s.async=true;s.defer=true;s.onerror=()=>{turnstileState='unavailable'};document.head.appendChild(s);
+}
+initTurnstile();
+
+// Intro videos (real embeds)
+let platformIntroUrl='';let previewLesson=null;
+document.addEventListener('click',e=>{const el=e.target.closest('[data-video]');if(!el)return;e.preventDefault();openVideo(el.dataset.video)});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('.video-card[data-video]')){e.preventDefault();openVideo(e.target.dataset.video)}});
+async function openVideo(key){
+  const c=key==='academy'?null:courses.find(x=>x.id===key);const url=c?c.introVideo:platformIntroUrl;if(!url)return;
+  $('#videoKicker').textContent='فيديو تعريفي';$('#captionTitle').textContent=c?c.title:'كيف تعمل أكاديمية صرح؟';$('#videoCategory').textContent=c?c.category:'جولة داخل المنصة';
+  $('#videoPreview').classList.add('hidden');previewLesson=null;
+  openModal('videoModal');mountVideo($('#videoFrame'),url);
+  if(c?.dbId&&productionMode){try{const lesson=await api.getPreviewLesson(c.dbId);if(lesson?.video_url&&videoEmbedSource(lesson.video_url)&&$('#videoModal').classList.contains('open')){previewLesson=lesson;$('#previewTitle').textContent=lesson.title;$('#videoPreview').classList.remove('hidden')}}catch(err){console.warn('Could not load preview lesson',err)}}
+}
+$('#playPreview').addEventListener('click',()=>{if(!previewLesson)return;$('#videoKicker').textContent='درس مجاني';$('#captionTitle').textContent=previewLesson.title;mountVideo($('#videoFrame'),previewLesson.video_url);$('#videoPreview').classList.add('hidden')});
+function stopVideo(){const f=$('#videoFrame');if(f)f.replaceChildren()}
+async function loadPlatformIntro(){
+  if(!productionMode)return;
+  try{const s=await api.getPublicSiteSettings();platformIntroUrl=s?.intro_video_url&&videoEmbedSource(s.intro_video_url)?s.intro_video_url:'';}catch(err){console.warn('Could not load site settings',err);platformIntroUrl=''}
+  $('#platformVideoBtn').classList.toggle('hidden',!platformIntroUrl);
+}
+loadPlatformIntro();
 
 // Views
 function showDashboard(type){
@@ -194,13 +236,18 @@ $('#viewSite').addEventListener('click',showSite);
 $$('.dash-menu').forEach(b=>b.addEventListener('click',()=>$('.dash-sidebar',b.closest('.dashboard-view')).classList.toggle('open')));
 
 function renderStudent(){
-  const user=currentUser||data.users[0]; const first=user.name.split(' ')[0];
+  const user=currentUser;if(!user)return; const first=(user.name||'').split(' ')[0]||'متدرب';
   $('#studentNameTop').textContent=user.name;$('#studentFirstName').textContent=first;$('#studentInitial').textContent=first[0];
-  const enrolled=productionMode&&user.enrollments?.length?user.enrollments.map(e=>{const c=e.courses||{};const progress=Math.round(Number(e.progress||0));return{title:c.title||'دورة صرح',symbol:c.slug?.includes('primavera')?'P6':c.slug?.includes('revit')?'R':c.slug?.includes('quantity')?'QS':'A',progress,lessons:`${c.lessons_count||0} درساً`,category:c.category||'مسار هندسي'}}):null;
-  const my=enrolled||[{title:user.course||courses[0].title,symbol:(user.course||'A').includes('Primavera')?'P6':'A',progress:72,lessons:'18/25 درساً',category:'التصميم الهندسي'}, {title:'Primavera P6 لإدارة المشاريع',symbol:'P6',progress:34,lessons:'7/21 درساً',category:'إدارة المشاريع'}];
-  $('#myCourses').innerHTML=my.map((c,i)=>`<article class="my-course"><div class="my-course-art ${c.symbol==='P6'?'p6':''}">${c.symbol}</div><div class="my-course-body"><small>${escapeHTML(c.category)}</small><h3>${escapeHTML(c.title)}</h3><div class="tiny-progress"><i style="width:${c.progress}%"></i></div><div class="my-course-meta"><span>${c.lessons}</span><b>${c.progress}%</b></div></div></article>`).join('');
+  $('#studentGreeting').textContent=`${timeGreeting()} 👋`;
+  const my=(user.enrollments||[]).map(e=>{const c=e.courses||{};const progress=Math.round(Number(e.progress||0));return{title:c.title||'دورة صرح',symbol:courseSymbol(c.slug||'',c.title||''),progress,lessons:`${c.lessons_count||0} درساً`,category:c.category||'مسار هندسي'}});
+  $('#myCourses').innerHTML=my.map(c=>`<article class="my-course"><div class="my-course-art ${c.symbol==='P6'?'p6':''}">${escapeHTML(c.symbol)}</div><div class="my-course-body"><small>${escapeHTML(c.category)}</small><h3>${escapeHTML(c.title)}</h3><div class="tiny-progress"><i style="width:${c.progress}%"></i></div><div class="my-course-meta"><span>${c.lessons}</span><b>${c.progress}%</b></div></div></article>`).join('')||'<p class="courses-status">لا توجد دورات مسجلة في حسابك بعد.</p>';
 }
-$('#continueLearning').addEventListener('click',()=>showToast('تم فتح الدرس 18 — نموذج أولي لواجهة تشغيل المحتوى'));
+function timeGreeting(){return new Date().getHours()<12?'صباح الخير':'مساء الخير'}
+function whatsappUrl(text=''){const n=String(sarhConfig.WHATSAPP_NUMBER||'').replace(/\D/g,'');return n?`https://wa.me/${n}${text?`?text=${encodeURIComponent(text)}`:''}`:''}
+function downloadCsv(rows,filename){
+  const csv='﻿'+rows.map(r=>r.map(v=>`"${String(v??'').replaceAll('"','""')}"`).join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
 
 // Admin
 function formatArabicDate(value){try{return new Intl.DateTimeFormat('ar-JO',{day:'numeric',month:'long',year:'numeric'}).format(new Date(value))}catch{return value||'—'}}
@@ -211,25 +258,26 @@ function relativeActivityTime(value){
 async function hydrateAdminData(){
   if(!productionMode)return;
   const [requests,students,audits]=await Promise.all([api.listRequests(),api.listStudents(),api.listAudit()]);
-  data.requests=requests.map(r=>({dbId:r.id,id:r.reference_id,name:r.full_name,email:r.email,phone:r.phone,specialty:r.specialty,course:r.course_title,status:r.status,username:r.generated_username,rejectionReason:r.rejection_reason,date:formatArabicDate(r.created_at)}));
+  data.requests=requests.map(r=>({dbId:r.id,id:r.reference_id,name:r.full_name,email:r.email,phone:r.phone,specialty:r.specialty,course:r.course_title,status:r.status,username:r.generated_username,rejectionReason:r.rejection_reason,date:formatArabicDate(r.created_at),applicantStatus:r.applicant_status||'',university:r.university||'',studyYear:r.study_year||''}));
   data.users=students.map(s=>({id:s.id,name:s.full_name,email:s.contact_email,username:s.username,status:s.status}));
   const actionNames={approve_enrollment_request:'تم اعتماد حساب متدرب جديد',reject_enrollment_request:'تم رفض طلب انضمام'};
   data.activities=audits.map(a=>({icon:a.action.startsWith('approve')?'✓':'×',text:actionNames[a.action]||a.action,time:relativeActivityTime(a.created_at)}));
 }
 function renderAdmin(){
   const counts={pending:data.requests.filter(r=>r.status==='pending').length,approved:data.requests.filter(r=>r.status==='approved').length,rejected:data.requests.filter(r=>r.status==='rejected').length};
-  $('#pendingBadge').textContent=counts.pending;$('#pendingCount').textContent=counts.pending;$('#totalUsers').textContent=productionMode?data.users.length:data.users.length+1238;
+  if(currentUser){const name=currentUser.name||'مدير المنصة',initial=name.trim().charAt(0)||'أ';$('#adminProfileName').textContent=name;$('#adminProfileEmail').textContent=currentUser.email||currentUser.username||'';$('#adminProfileInitial').textContent=initial;$('#adminChipName').textContent=name;$('#adminChipInitial').textContent=initial;$('#adminGreeting').textContent=`${timeGreeting()}، ${name.split(' ')[0]} 👋`}
+  $('#pendingBadge').textContent=counts.pending;$('#pendingCount').textContent=counts.pending;$('#totalUsers').textContent=data.users.length;
   $('#allTabCount').textContent=data.requests.length;$('#pendingTabCount').textContent=counts.pending;$('#approvedTabCount').textContent=counts.approved;$('#rejectedTabCount').textContent=counts.rejected;
   let list=data.requests.filter(r=>(requestFilter==='all'||r.status===requestFilter)&&(r.name.includes(requestSearch)||r.id.toLowerCase().includes(requestSearch.toLowerCase())||r.course.includes(requestSearch)));
   $('#requestsTable').innerHTML=list.map(r=>requestRow(r)).join('');$('#emptyRequests').classList.toggle('hidden',list.length>0);$('#tableResultText').textContent=`عرض ${list.length} من أصل ${data.requests.length} طلبات`;
   bindRequestActions();
   $('#activityList').innerHTML=data.activities.slice(0,4).map(a=>`<div class="activity-item"><span>${a.icon}</span><div><strong>${escapeHTML(a.text)}</strong><small>${a.time}</small></div></div>`).join('')||'<div class="empty-state"><p>لا توجد نشاطات مسجلة بعد.</p></div>';
-  $('#resetDemo').classList.toggle('hidden',productionMode);
 }
 function requestRow(r){
   const names={pending:'بانتظار المراجعة',approved:'تم القبول',rejected:'مرفوض'};const initial=r.name.trim().charAt(0);
   let actions=r.status==='pending'?`<button class="approve-btn" data-approve="${r.id}">قبول وإنشاء حساب</button><button class="reject-btn" data-reject="${r.id}">رفض</button>`:r.status==='approved'?`<button class="credentials-btn" data-creds="${r.id}">بيانات الدخول</button>`:'<span style="color:#9aa5ac">—</span>';
-  return `<tr><td>${r.id}</td><td><div class="applicant"><span class="applicant-avatar">${initial}</span><div><strong>${escapeHTML(r.name)}</strong><small>${escapeHTML(r.email)}</small></div></div></td><td>${escapeHTML(r.specialty)}</td><td>${escapeHTML(r.course)}</td><td>${r.date}</td><td><span class="status ${r.status}">${names[r.status]}</span></td><td><div class="action-buttons">${actions}</div></td></tr>`;
+  const profile=[APPLICANT_LABELS[r.applicantStatus]||'—',r.university,r.studyYear?studyYearLabel(r.studyYear):''].filter(Boolean).join(' · ');
+  return `<tr><td>${escapeHTML(r.id)}</td><td><div class="applicant"><span class="applicant-avatar">${escapeHTML(initial)}</span><div><strong>${escapeHTML(r.name)}</strong><small>${escapeHTML(r.email)}</small></div></div></td><td>${escapeHTML(r.specialty)}</td><td>${escapeHTML(profile)}</td><td>${escapeHTML(r.course)}</td><td>${r.date}</td><td><span class="status ${r.status}">${names[r.status]}</span></td><td><div class="action-buttons">${actions}</div></td></tr>`;
 }
 function bindRequestActions(){
   $$('[data-approve]').forEach(b=>b.onclick=()=>openApproval(b.dataset.approve));
@@ -249,40 +297,41 @@ $('#approvalForm').addEventListener('submit',async e=>{
   e.preventDefault();const fd=new FormData(e.target),id=fd.get('requestId'),username=fd.get('newUsername').trim().toLowerCase(),password=fd.get('newPassword').trim();const submit=$('button[type="submit"]',e.target);
   if(data.users.some(u=>u.username===username)){showToast('اسم المستخدم مستخدم مسبقاً، اختر اسماً آخر','error');return}
   const r=data.requests.find(x=>x.id===id);if(!r)return;
-  if(productionMode){
-    submit.disabled=true;const original=submit.textContent;submit.textContent='جارٍ إنشاء الحساب...';
-    try{
-      await api.approveRequest({requestId:r.dbId,username,password});
-      const credentials=`اسم المستخدم: ${username}\nكلمة المرور: ${password}`;
-      if(navigator.clipboard)await navigator.clipboard.writeText(credentials).catch(()=>{});
-      await hydrateAdminData();closeModals();renderAdmin();showToast(`تم اعتماد ${r.name} ونسخ بيانات الدخول`);
-    }catch(err){showToast(err.message||'تعذر إنشاء الحساب','error')}
-    finally{submit.disabled=false;submit.textContent=original}
-    return;
-  }
-  r.status='approved';r.username=username;r.password=password;data.users.push({id:'USR-'+Date.now().toString().slice(-6),requestId:id,name:r.name,email:r.email,username,password,course:r.course,status:'active'});data.activities.unshift({icon:'✓',text:`تم اعتماد حساب ${r.name}`,time:'الآن'});saveData();closeModals();renderAdmin();showToast(`تم اعتماد ${r.name} وإنشاء حسابه بنجاح`)
+  if(!productionMode){showToast(SERVER_ERROR,'error');return}
+  submit.disabled=true;const original=submit.textContent;submit.textContent='جارٍ إنشاء الحساب...';
+  try{
+    await api.approveRequest({requestId:r.dbId,username,password});
+    const credentials=`اسم المستخدم: ${username}\nكلمة المرور: ${password}`;
+    if(navigator.clipboard)await navigator.clipboard.writeText(credentials).catch(()=>{});
+    await hydrateAdminData();closeModals();renderAdmin();showToast(`تم اعتماد ${r.name} ونسخ بيانات الدخول`);
+  }catch(err){showToast(err.message||'تعذر إنشاء الحساب','error')}
+  finally{submit.disabled=false;submit.textContent=original}
 });
 async function rejectRequest(id){
   const r=data.requests.find(x=>x.id===id);if(!r||!confirm(`هل تريد رفض طلب ${r.name}؟`))return;
-  if(productionMode){
-    try{await api.rejectRequest({requestId:r.dbId,reason:'لم يستوفِ الطلب متطلبات القبول'});await hydrateAdminData();renderAdmin();showToast('تم رفض الطلب وتسجيل الإجراء','error')}
-    catch(err){showToast(err.message||'تعذر رفض الطلب','error')}return;
-  }
-  r.status='rejected';data.activities.unshift({icon:'×',text:`تم رفض طلب ${r.name}`,time:'الآن'});saveData();renderAdmin();showToast('تم تحديث حالة الطلب','error')
+  if(!productionMode){showToast(SERVER_ERROR,'error');return}
+  try{await api.rejectRequest({requestId:r.dbId,reason:'لم يستوفِ الطلب متطلبات القبول'});await hydrateAdminData();renderAdmin();showToast('تم رفض الطلب وتسجيل الإجراء','error')}
+  catch(err){showToast(err.message||'تعذر رفض الطلب','error')}
 }
 function showCredentials(id){
   const r=data.requests.find(x=>x.id===id);if(!r)return;
-  if(productionMode){
-    const text=`اسم المستخدم: ${r.username}`;if(navigator.clipboard)navigator.clipboard.writeText(text).catch(()=>{});
-    showToast(`اسم المستخدم ${r.username} — كلمة المرور مشفرة ولا يمكن استرجاعها`);return;
-  }
-  const text=`اسم المستخدم: ${r.username}\nكلمة المرور: ${r.password}`;
-  if(navigator.clipboard)navigator.clipboard.writeText(text).catch(()=>{});showToast(`بيانات ${r.name}: ${r.username} / ${r.password} — تم النسخ`)
+  const text=`اسم المستخدم: ${r.username}`;if(navigator.clipboard)navigator.clipboard.writeText(text).catch(()=>{});
+  showToast(`اسم المستخدم ${r.username} — كلمة المرور مشفرة ولا يمكن استرجاعها`);
 }
 $('#requestTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;requestFilter=b.dataset.status;$$('#requestTabs button').forEach(x=>x.classList.toggle('active',x===b));renderAdmin()});
 $('#requestSearch').addEventListener('input',e=>{requestSearch=e.target.value.trim();renderAdmin();e.target.focus()});
 $('[data-scroll-requests]').addEventListener('click',()=>$('.requests-section').scrollIntoView({behavior:'smooth'}));
-$('#resetDemo').addEventListener('click',()=>{if(confirm('إعادة جميع بيانات العرض إلى حالتها الأصلية؟')){data=JSON.parse(JSON.stringify(defaultData));saveData();requestFilter='all';requestSearch='';$('#requestSearch').value='';renderAdmin();showToast('تمت إعادة بيانات العرض بنجاح')}});
+function requestsCsvRows(list){
+  const names={pending:'بانتظار المراجعة',approved:'تم القبول',rejected:'مرفوض'};
+  return [['رقم الطلب','الاسم','البريد','الهاتف','التخصص','الصفة','الجامعة','السنة الدراسية','الدورة','تاريخ الطلب','الحالة','اسم المستخدم'],...list.map(r=>[r.id,r.name,r.email,r.phone,r.specialty,APPLICANT_LABELS[r.applicantStatus]||'',r.university,r.studyYear?studyYearLabel(r.studyYear):'',r.course,r.date,names[r.status]||r.status,r.username||''])];
+}
+const APPLICANT_LABELS={student:'طالب جامعي',graduate:'خريج',engineer:'مهندس'};
+function studyYearLabel(y){return ['','السنة الأولى','السنة الثانية','السنة الثالثة','السنة الرابعة','السنة الخامسة','السنة السادسة','سنة الامتياز / أخرى'][Number(y)]||''}
+$('#exportRequests').addEventListener('click',()=>{
+  const list=data.requests.filter(r=>requestFilter==='all'||r.status===requestFilter);
+  if(!list.length){showToast('لا توجد طلبات للتصدير','error');return}
+  downloadCsv(requestsCsvRows(list),`sarh-requests-${new Date().toISOString().slice(0,10)}.csv`);
+});
 
 // Course management
 $$('[data-open-course-modal]').forEach(button=>button.addEventListener('click',()=>{
@@ -295,10 +344,12 @@ $('#courseForm').addEventListener('submit',async e=>{
   e.preventDefault();const form=e.target,fd=new FormData(form),submit=$('button[type="submit"]',form),error=$('#courseFormError');error.textContent='';
   const title=fd.get('title').trim();const slug=normalizeSlug(fd.get('slug'))||`sarh-course-${Date.now().toString().slice(-7)}`;
   const payload={title,slug,category:fd.get('category').trim(),level:fd.get('level'),duration_hours:Number(fd.get('duration')||0),lessons_count:Number(fd.get('lessons')||0),description:fd.get('description').trim(),intro_video_url:fd.get('introVideo').trim()||null,published:fd.get('published')==='on'};
+  const introDuration=(fd.get('introDuration')||'').trim();if(introDuration)payload.intro_video_duration=introDuration;
+  if(payload.intro_video_url&&!videoEmbedSource(payload.intro_video_url)){error.textContent='رابط الفيديو التعريفي غير مدعوم. استخدم رابط YouTube أو Vimeo أو ملف Google Drive.';return}
   submit.disabled=true;const original=submit.textContent;submit.textContent='جارٍ حفظ الدورة...';
   try{
-    if(productionMode){await api.createCourse(payload);await syncPublishedCourses()}
-    else{courses.push({id:slug,title,category:payload.category,type:courseType(payload.category),level:payload.level,symbol:courseSymbol(slug,title),desc:payload.description,lessons:payload.lessons_count,hours:payload.duration_hours,rating:'جديد'});renderCourses();syncCourseSelect()}
+    if(!productionMode)throw new Error(SERVER_ERROR);
+    await api.createCourse(payload);await syncPublishedCourses();
     closeModals();form.reset();showToast(payload.published?'تم حفظ الدورة ونشرها بنجاح':'تم حفظ الدورة كمسودة بنجاح');
   }catch(err){error.textContent=err.message?.includes('duplicate')?'الرابط المختصر مستخدم مسبقاً، اختر رابطاً آخر.':(err.message||'تعذر حفظ الدورة. تحقق من البيانات والصلاحيات.')}
   finally{submit.disabled=false;submit.textContent=original}
@@ -330,8 +381,7 @@ async function restoreProductionSession(){
   try{
     const {profile}=await api.restore();
     if(profile.status!=='active')throw new Error('inactive');
-    currentUser={id:profile.id,name:profile.full_name,email:profile.contact_email,username:profile.username,role:profile.role,status:profile.status,course:courses[0].title,enrollments:[]};
-    if(profile.role==='admin')await hydrateAdminData();else{currentUser.enrollments=await api.getMyEnrollments();currentUser.course=currentUser.enrollments[0]?.courses?.title||courses[0].title;}
+    await startSession(profile);
     showDashboard(profile.role);
   }catch{await api.signOut().catch(()=>{});currentUser=null}
 }

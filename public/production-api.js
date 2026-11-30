@@ -58,11 +58,10 @@
       try{if(session)await fetch(`${this.url}/auth/v1/logout`,{method:'POST',headers:this.publicHeaders({Authorization:`Bearer ${session.access_token}`})})}catch{}
       localStorage.removeItem(this.sessionKey);
     }
+    // يُرسل الطلب إلى Pages Function التي تتحقق من Turnstile ثم تستدعي قاعدة البيانات بالمفتاح السري
     async submitApplication(form){
-      const response=await fetch(`${this.url}/rest/v1/rpc/submit_enrollment_request`,{method:'POST',headers:this.publicHeaders(),body:JSON.stringify({
-        p_full_name:form.name,p_email:form.email,p_phone:form.phone,p_specialty:form.specialty,p_course_title:form.course
-      })});
-      const payload=await this.parse(response);return Array.isArray(payload)?payload[0]:payload;
+      const response=await fetch('/api/apply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(form)});
+      return this.parse(response);
     }
     async authenticatedFetch(url,options={}){
       const session=await this.ensureSession();
@@ -70,9 +69,23 @@
       return fetch(url,{...options,headers});
     }
     async listPublicCourses(){
-      const select='id,slug,title,description,category,level,duration_hours,lessons_count,cover_url,intro_video_url,published';
-      const response=await fetch(`${this.url}/rest/v1/courses?published=eq.true&select=${select}&order=created_at.asc`,{headers:this.publicHeaders()});
+      const base='id,slug,title,description,category,level,duration_hours,lessons_count,cover_url,intro_video_url,published';
+      const get=select=>fetch(`${this.url}/rest/v1/courses?published=eq.true&select=${select}&order=created_at.asc`,{headers:this.publicHeaders()}).then(r=>this.parse(r));
+      // intro_video_duration يُضاف في phase1.sql؛ نرجع للاستعلام الأساسي إذا لم يُشغَّل الملف بعد
+      try{return await get(base+',intro_video_duration')}catch(err){if(err.status===400)return get(base);throw err}
+    }
+    async getPreviewLesson(courseId){
+      const response=await fetch(`${this.url}/rest/v1/lessons?course_id=eq.${encodeURIComponent(courseId)}&is_preview=eq.true&published=eq.true&select=id,title,video_url,position,duration_minutes&order=position&limit=1`,{headers:this.publicHeaders()});
+      const rows=await this.parse(response);return rows?.[0]||null;
+    }
+    async getPublicSiteSettings(){
+      const response=await fetch(`${this.url}/rest/v1/rpc/public_site_settings`,{method:'POST',headers:this.publicHeaders(),body:'{}'});
       return this.parse(response);
+    }
+    async getPublicStats(){
+      const response=await fetch(`${this.url}/rest/v1/rpc/public_stats`,{method:'POST',headers:this.publicHeaders(),body:'{}'});
+      const payload=await this.parse(response);const row=Array.isArray(payload)?payload[0]:payload;
+      return {active_students:Number(row?.active_students||0),published_courses:Number(row?.published_courses||0)};
     }
     async createCourse(course){
       const response=await this.authenticatedFetch(`${this.url}/rest/v1/courses`,{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(course)});
@@ -84,9 +97,10 @@
       return this.parse(response);
     }
     async listRequests(){
-      const select='id,reference_id,full_name,email,phone,specialty,course_title,status,generated_username,rejection_reason,created_at,reviewed_at';
-      const response=await this.authenticatedFetch(`${this.url}/rest/v1/enrollment_requests?select=${select}&order=created_at.desc`);
-      return this.parse(response);
+      const base='id,reference_id,full_name,email,phone,specialty,course_id,course_title,status,generated_username,rejection_reason,created_at,reviewed_at';
+      const get=select=>this.authenticatedFetch(`${this.url}/rest/v1/enrollment_requests?select=${select}&order=created_at.desc`).then(r=>this.parse(r));
+      // الأعمدة الجديدة تُضاف في phase1.sql؛ نرجع للاستعلام الأساسي إذا لم يُشغَّل الملف بعد
+      try{return await get(base+',applicant_status,university,study_year')}catch(err){if(err.status===400)return get(base);throw err}
     }
     async listStudents(){
       const response=await this.authenticatedFetch(`${this.url}/rest/v1/profiles?role=eq.student&select=id,username,full_name,contact_email,status,created_at`);
