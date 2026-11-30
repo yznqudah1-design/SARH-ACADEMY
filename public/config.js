@@ -14,13 +14,11 @@ window.SARH_CONFIG = {
   MIN_PUBLIC_STUDENTS: 50,
 
   // ── روابط التواصل (أي قيمة فارغة يُخفى رابطها تلقائياً) ──
-  // TODO: ضع رابط صفحة فيسبوك الرسمية الصحيح (وليس رابط بحث)، مثل https://www.facebook.com/اسم-الصفحة
-  FACEBOOK_URL: '',
+  FACEBOOK_URL: 'https://www.facebook.com/sarhacademey',
   INSTAGRAM_URL: 'https://www.instagram.com/sarh_courses/',
   // رقم واتساب بالصيغة الدولية دون + أو أصفار بادئة
   WHATSAPP_NUMBER: '962777826949',
-  // TODO: ضع بريد دعم يعمل فعلاً بعد التأكد من أنه يستقبل الرسائل. يبقى مخفياً ما دام فارغاً.
-  SUPPORT_EMAIL: '',
+  SUPPORT_EMAIL: 'sarhcourses@gmail.com',
 
   // مفتاح الموقع العام لـ Cloudflare Turnstile (ويدجت sarh-academy-apply).
   // المفتاح السري لا يوضع هنا أبداً؛ يُضاف في Cloudflare باسم TURNSTILE_SECRET_KEY.
